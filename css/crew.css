@@ -26,3 +26,200 @@ body::after {
   pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 55%, rgba(10, 6, 4, 0.55) 100%);
 }
+
+/* ===== 記録（ぼろぼろの紙） ===== */
+.profile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 6, 4, 0.6);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.profile-backdrop.is-open { opacity: 1; }
+
+/* 影と傾き（紙の外側） */
+.profile-sheet {
+  width: min(520px, 100%);
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
+  transform: translateY(8px) scale(var(--fit, 1));
+  transition: transform 0.3s ease;
+}
+.profile-backdrop.is-open .profile-sheet {
+  transform: scale(var(--fit, 1));
+}
+
+/* 紙そのもの（枠線なし） */
+.profile-card {
+  position: relative;
+  padding: 0 0 28px;
+  background-color: #c8bb9c;
+  background-size: cover;
+  color: #2b2620;
+  font-family: 'DotGothic16', monospace;
+}
+
+/* 上の帯 */
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 10px 24px;
+  background: rgba(36, 32, 27, 0.9);
+  color: #e9e2cf;
+  letter-spacing: 0.15em;
+  background: var(--accent, #24201b);
+}
+.profile-number { opacity: 0.7; }
+
+/* × ボタン */
+.profile-close {
+  margin-left: auto;              /* 右端に寄せる */
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: #e9e2cf;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.profile-close:hover { color: #ffffff; }
+.profile-close:focus-visible { outline: 2px solid #e9e2cf; outline-offset: 2px; }
+
+/* はんこ */
+.profile-stamp {
+  position: absolute;
+  top: 70px;
+  right: 28px;
+  padding: 4px 10px;
+  border: 2px solid rgba(150, 30, 30, 0.7);
+  color: rgba(150, 30, 30, 0.7);
+  font-size: 16px;
+  letter-spacing: 0.2em;
+  transform: rotate(12deg);
+  mix-blend-mode: multiply;        /* 紙に、インクがしみ込んだように */
+}
+
+/* 上半分：写真（左）と項目（右） */
+.profile-top {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 24px;
+  margin: 28px 24px 20px;
+  align-items: start;
+}
+
+/* テープで留めた写真（まっすぐ） */
+.profile-photo {
+  position: relative;
+}
+.profile-photo::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  left: 50%;
+  width: 60px;
+  height: 18px;
+  background: rgba(235, 225, 195, 0.65);
+  transform: translateX(-50%) rotate(-3deg);  /* 真ん中に寄せて、テープだけほんの少し斜めに */
+}
+
+/* 写真：身長の目盛りの前 */
+.profile-portrait {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(to bottom,
+      transparent 0, transparent 15px,
+      rgba(233, 226, 207, 0.25) 15px, rgba(233, 226, 207, 0.25) 16px),
+    radial-gradient(ellipse at 50% 20%, #4a4236, #1f1b16 70%);
+}
+.profile-mark {
+  position: absolute;
+  left: 4px;
+  font-size: 16px;
+  color: rgba(233, 226, 207, 0.6);
+}
+.profile-mark:nth-child(1) { top: 6%; }
+.profile-mark:nth-child(2) { top: 28%; }
+.profile-mark:nth-child(3) { top: 50%; }
+.profile-mark:nth-child(4) { top: 72%; }
+.profile-portrait img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-silhouette {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 35%, #6b6252 16%, transparent 17%),
+              radial-gradient(ellipse at 50% 95%, #6b6252 38%, transparent 39%);
+  opacity: 0.7;
+}
+
+/* 項目 */
+.profile-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 10px;
+  margin: 0;
+  align-content: start;
+}
+.profile-facts dt { opacity: 0.7; }
+.profile-facts dt::after { content: '：'; }
+.profile-facts dd { margin: 0; }
+
+/* 黒塗り */
+.redacted {
+  display: inline-block;
+  padding: 0 2px;
+  background: #141210;
+  color: #141210;
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+  user-select: none;              /* なぞって選べないように */
+}
+
+/* 相手から見ると */
+.profile-section-title {
+  margin: 0;
+  padding: 6px 24px;
+  background: rgba(36, 32, 27, 0.22);
+  font-size: 16px;
+  font-weight: normal;
+  letter-spacing: 0.1em;
+  background: color-mix(in srgb, var(--accent, #24201b) 30%, transparent);
+}
+.profile-section-text {
+  margin: 0;
+  padding: 12px 24px 0;
+  line-height: 1.8;
+}
+
+/* ひとこと：薄い四角 */
+.profile-quote {
+  margin: 20px 24px 0;
+  padding: 12px 16px;
+  background: rgba(255, 250, 235, 0.35);
+  line-height: 1.8;
+}
+
+/* スマホ */
+@media (max-width: 480px) {
+  .profile-top { grid-template-columns: 110px 1fr; gap: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-backdrop, .profile-sheet { transition: none; }
+}

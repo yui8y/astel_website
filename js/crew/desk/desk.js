@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { woodTexture, wallpaperTexture } from './textures.js';
 import { createLantern } from './lantern.js';
 import { createBookshelf } from '../bookshelf.js';
-import { bookStack, inkwell, teacup, ticketPunch, starFrame } from './props.js';//小物
+import { bookStack, inkwell, teacup, ticketPunch, starFrame } from './props.js'; // 小物
 import { createWindow } from './background.js';
-
+import { profiles } from '../crew-data.js';
 
 // ローポリの材質を作る道具
 const mat = (color) => new THREE.MeshStandardMaterial({ color, flatShading: true });
@@ -16,19 +16,19 @@ function box(w, h, d, color, x, y, z) {
   return mesh;
 }
 
-// 並べ方（x, z, 回転）
+// 並べ方 [左右, 前後, 回転, 高さ]（高さは省略できる）
 const LAYOUTS = {
   wide: {
-    lantern: [-1.3, -0.55, 0],
-    astel:   [-0.15, 0.25, 0.12],
-    outis:   [0.85, 0.1, -0.08, 0.015],
+    lantern:     [-1.3, -0.55, 0],
+    astel:       [-0.15, 0.25, 0.12],
+    outis:       [0.85, 0.1, -0.08, 0.015],
     ticketPunch: [-0.65, -0.6, 0.8],
   },
   tall: {
-    lantern: [-0.9, -0.95, 0],
-    astel:   [-0.3, 0.05, 0.08],
-    outis:   [0.3, 0.75, -0.1, 0.045],
-    ticketPunch: [-0.5, -0.85, 0.6], 
+    lantern:     [-0.9, -0.95, 0],
+    astel:       [-0.3, 0.05, 0.08],
+    outis:       [0.3, 0.75, -0.1, 0.045],
+    ticketPunch: [0.4, -0.85, 0.6],
   },
 };
 
@@ -48,7 +48,7 @@ export function createDesk() {
   shelfLeft.position.set(-2.4, -1.25, -2.25);
   group.add(shelfLeft);
 
-  const shelfRight = createBookshelf({ width: 2.8, seed: 34 }); // seed を変えると、別の並びになる
+  const shelfRight = createBookshelf({ width: 2.8, seed: 34 });
   shelfRight.position.set(2.4, -1.25, -2.25);
   group.add(shelfRight);
 
@@ -64,7 +64,7 @@ export function createDesk() {
   win.position.set(0, 1.0, -2.47);
   group.add(win);
 
-  // 机の材質（木目）
+  // ===== 机（木目） =====
   const deskWood = new THREE.MeshStandardMaterial({ map: woodTexture({ repeatX: 3, repeatY: 1 }), flatShading: true });
   const top = new THREE.Mesh(new THREE.BoxGeometry(DESK_W, 0.15, DESK_D), deskWood);
   top.position.y = -0.075;
@@ -77,7 +77,7 @@ export function createDesk() {
     group.add(leg);
   }
 
-  // ===== 机の上の小物（少しずつ傾けて、生活感を出す） =====
+  // ===== 机の上の小物 =====
   const place = (object, x, z, ry = 0) => {
     object.position.set(x, 0, z);
     object.rotation.y = ry;
@@ -87,28 +87,38 @@ export function createDesk() {
   place(inkwell(), 0.3, -0.75);
   place(teacup(), 1.6, 0.65, 0.5);
 
-  
-  const punch = ticketPunch();
+  const punch = ticketPunch();  // 位置は setLayout が決める
   group.add(punch);
 
-  // ===== 壁の星図（本棚の上） =====
+  // ===== 壁の星図 =====
   const frame = starFrame();
   frame.position.set(0.8, 2.3, -2.46);
   group.add(frame);
 
-
   // ===== ランタン =====
   const lantern = createLantern();
-  lantern.object.position.set(-1.3, 0, -0.55);
-  lantern.object.scale.setScalar(1.6); // 少し大きめに
+  lantern.object.scale.setScalar(1.6);
   group.add(lantern.object);
 
   // ===== 二人のファイル =====
-  const astelFile = box(0.9, 0.03, 1.2, 0x3c4a6b, -0.15, 0.015, 0.25);
-  astelFile.rotation.y = 0.12;
-  const outisFile = box(0.9, 0.03, 1.2, 0x31473a, 0.85, 0.015, 0.1);
-  outisFile.rotation.y = -0.08;
+  const astelFile = box(0.9, 0.03, 1.2, profiles.astel.color, 0, 0.015, 0);
+  const outisFile = box(0.9, 0.03, 1.2, profiles.outis.color, 0, 0.015, 0);
+  astelFile.userData.id = 'astel';  // どっちのファイルか分かる名札
+  outisFile.userData.id = 'outis';
   group.add(astelFile, outisFile);
+
+  // ファイルのふちの線（マウスが乗ったら光る）
+  function addOutline(file) {
+    const outline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(file.geometry),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })
+    );
+    outline.scale.set(1.02, 1.5, 1.02); // 箱の面と重ならないように、ほんの少し大きく
+    file.add(outline);
+    file.userData.outline = outline;
+  }
+  addOutline(astelFile);
+  addOutline(outisFile);
 
   // ===== 星図（アステルの持ち物） =====
   const chart = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.7), mat(0x2c3a5c));
@@ -117,25 +127,41 @@ export function createDesk() {
   chart.position.set(1.25, 0.002, -0.65);
   group.add(chart);
 
-
-  // ===== 影を受ける・落とす =====
+  // ===== 影を受ける・落とす（全部作った後に） =====
   floor.receiveShadow = true;
   wall.receiveShadow = true;
   top.receiveShadow = true;
   astelFile.castShadow = astelFile.receiveShadow = true;
   outisFile.castShadow = outisFile.receiveShadow = true;
-  function update(delta) {
-    lantern.update(delta);
+
+  // ===== マウスが乗っているファイル =====
+  let hovered = null;
+  function setHovered(file) {
+    hovered = file;
   }
 
-  // 並べ方を切り替える
+  // ===== 毎フレーム =====
+  const damp = THREE.MathUtils.damp;
+  let t = 0;
+  function update(delta) {
+    t += delta;
+    lantern.update(delta);
+
+    for (const file of [astelFile, outisFile]) {
+      const glow = file === hovered ? 0.85 + Math.sin(t * 4) * 0.15 : 0; // 乗っていたら、ゆっくり明滅
+      const m = file.userData.outline.material;
+      m.opacity = damp(m.opacity, glow, 12, delta);                    // ふわっと光る・消える
+    }
+  }
+
+  // ===== 並べ方を切り替える =====
   function setLayout(name) {
     const L = LAYOUTS[name];
     const put = (obj, [x, z, ry, y]) => {
       obj.position.x = x;
       obj.position.z = z;
       obj.rotation.y = ry;
-      if (y !== undefined) obj.position.y = y; // 高さの指定があれば変える
+      if (y !== undefined) obj.position.y = y;
     };
     put(lantern.object, L.lantern);
     put(astelFile, L.astel);
@@ -143,5 +169,5 @@ export function createDesk() {
     put(punch, L.ticketPunch);
   }
 
-    return { object: group, files: { astel: astelFile, outis: outisFile }, update, setLayout };
+  return { object: group, files: { astel: astelFile, outis: outisFile }, update, setLayout, setHovered };
 }
