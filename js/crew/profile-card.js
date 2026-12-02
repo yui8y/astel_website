@@ -18,19 +18,22 @@ function addRedaction(parent, length) {
 }
 
 // 文章を入れる。{{ }} で囲んだ部分と、null は黒塗りにする
+// {{ }} → 黒塗り、<< >> → 赤字
 function fillText(el, text) {
-  if (text === null) {
-    addRedaction(el, 6);
-    return;
-  }
-  const parts = String(text).split(/\{\{(.+?)\}\}/); // 偶数番目は普通の文字、奇数番目は黒塗り
-  parts.forEach((part, i) => {
-    if (i % 2 === 0) {
-      if (part) el.append(part);                     // 文字として入れる（HTMLとしては扱わない）
-    } else {
-      addRedaction(el, Array.from(part).length);     // 文字数だけ使って、中身は捨てる
-    }
-  });
+  if (text === null) { addRedaction(el, 6); return; }
+
+  String(text)
+    .split(/(\{\{[\s\S]+?\}\}|<<[\s\S]+?>>)/)
+    .forEach((part) => {
+      if (part.startsWith('{{') && part.endsWith('}}')) {
+        addRedaction(el, Array.from(part.slice(2, -2)).length);
+      } else if (part.startsWith('<<') && part.endsWith('>>')) {
+        const span = make('span', 'profile-warning', el);
+        fillText(span, part.slice(2, -2));   // 赤字の中でも黒塗りが使える
+      } else if (part) {
+        el.append(part);
+      }
+    });
 }
 
 // プロフィールを開く（閉じたら onClose を呼ぶ）
@@ -76,21 +79,21 @@ export function showProfile(profile, { onClose } = {}) {
     make('dt', null, facts, label);
     fillText(make('dd', null, facts), value);
   };
-  row('よみ', profile.reading);
-  row('名前', profile.name);
+  row('氏名', profile.name);
+  row('生年月日', profile.reading);
   for (const [label, value] of profile.facts) row(label, value);
 
-  // ===== 相手から見ると（帯で区切る） =====
-  make('h3', 'profile-section-title', card, `${profile.seenBy.from}から見た${profile.name}`);
-  fillText(make('p', 'profile-section-text', card), profile.seenBy.text);
-
-  // ===== ひとこと（薄い四角） =====
-  fillText(make('p', 'profile-quote', card), `「${profile.quote}」`);
+  (profile.notes ?? []).forEach(({ title, text }) => {
+    if (title) make('h3', 'profile-section-title', card, title);
+    const body = make('p', 'profile-section-text', card);
+    fillText(body, text);
+  });
 
   // ===== 画面に収まらなければ縮める =====
   function fit() {
-    const space = window.innerHeight - 48;
-    sheet.style.setProperty('--fit', Math.min(1, space / sheet.offsetHeight));
+    const byHeight = (window.innerHeight - 48) / sheet.offsetHeight;
+    const byWidth = (window.innerWidth - 32) / sheet.offsetWidth;
+    sheet.style.setProperty('--fit', Math.min(1, byHeight, byWidth));
   }
 
   // ===== 閉じる =====
