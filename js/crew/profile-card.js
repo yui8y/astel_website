@@ -49,6 +49,14 @@ export function showProfile(profile, { onClose } = {}) {
   card.style.backgroundImage = `url(${paperTexture()})`;
   card.style.setProperty('--accent', profile.color); // この人の色
 
+  // 背景の透かし（エンブレム）
+  if (profile.emblem) {
+    const emblem = make('img', 'profile-emblem', card);
+    emblem.src = profile.emblem;
+    emblem.alt = '';
+    emblem.setAttribute('aria-hidden', 'true');
+  }
+
   // ===== 上の帯（左に会社名と番号、右に×） =====
   const header = make('header', 'profile-header', card);
   make('span', 'profile-company', header, 'LIMBUS COMPANY');
@@ -83,8 +91,18 @@ export function showProfile(profile, { onClose } = {}) {
   row('生年月日', profile.reading);
   for (const [label, value] of profile.facts) row(label, value);
 
-  (profile.notes ?? []).forEach(({ title, text }) => {
+
+  (profile.notes ?? []).forEach(({ title, text, by }) => {
     if (title) make('h3', 'profile-section-title', card, title);
+
+    if (by) {
+      const saying = make('figure', 'profile-saying', card);
+      const body = make('blockquote', 'profile-saying-text', saying);
+      fillText(body, `「${text}」`);
+      make('figcaption', 'profile-saying-by', saying, `――${by}`);
+      return;
+    }
+
     const body = make('p', 'profile-section-text', card);
     fillText(body, text);
   });

@@ -69,6 +69,20 @@ body::after {
   color: #2b2620;
   font-family: 'Zen Old Mincho', serif;   /* 'DotGothic16' → 明朝体へ */
   letter-spacing: 0.05em;                 /* 少し字間を空けると、活字っぽくなる */
+  isolation: isolate;
+}
+
+.profile-emblem {
+  position: absolute;
+  left: 50%;
+  top: 58%;                    /* 記録欄のあたりに来るよう、少し下寄せ */
+  width: 70%;
+  transform: translate(-50%, -50%);
+  z-index: -1;                 /* 文字や写真の後ろへ */
+  opacity: 0.12;
+  filter: grayscale(1);        /* 色を抜いて、インクで刷ったように */
+  mix-blend-mode: multiply;    /* 紙の模様と馴染ませる */
+  pointer-events: none;        /* クリックの邪魔をしない */
 }
 
 .profile-header {
@@ -211,16 +225,6 @@ body::after {
   user-select: none;              /* なぞって選べないように */
 }
 
-/* 見出し */
-.profile-section-title {
-  margin: 0;
-  padding: 6px 24px;
-  background: rgba(36, 32, 27, 0.22);
-  font-size: 16px;
-  font-weight: normal;
-  letter-spacing: 0.1em;
-  background: color-mix(in srgb, var(--accent, #24201b) 30%, transparent);
-}
 .profile-section-text {
   margin: 10px 24px 0;
   font-size: 12px;
@@ -232,12 +236,22 @@ body::after {
   font-weight: 700;    /* 太字（Zen Old Mincho の 700 を読み込み済み） */
 }
 
-/* ひとこと：薄い四角 */
-.profile-quote {
-  margin: auto 24px 0;
-  padding: 12px 16px;
-  background: rgba(255, 250, 235, 0.35);
-  line-height: 1.8;
+
+.profile-saying {
+  margin: 14px 28px 0;          /* figure は元々左右に大きな余白があるので上書き */
+}
+
+.profile-saying-text {
+  margin: 0;                    /* blockquote の元々の余白も消す */
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.profile-saying-by {
+  margin-top: 6px;
+  text-align: right;            /* 名前は右寄せ */
+  font-size: 12px;
+  opacity: 0.75;
 }
 
 .profile-portrait {

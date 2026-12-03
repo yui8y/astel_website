@@ -6,6 +6,7 @@ export const profiles = {
         reading: null,
         number: 'No.0',
         portrait: null,
+        emblem: 'images/Astel_Icon_2.png',
         facts: [
         ['年齢', '{{○○○}}'],      // 3文字分の黒塗り
         ['職歴', '車掌'],
@@ -20,8 +21,8 @@ export const profiles = {
           <<[警告] - >>本囚人の技術の詳細は、{{G社}}との協定により開示されません。`,
         },
         {
-          title: 'ウーティスから見たアステル',
-          text: '自由奔放で、いつも振り回される。{{○○○○○○○○}}。星の話を聞くのは、ひそかな楽しみ。',
+          text: 'すぐ現れては消え、曖昧な返答を繰り返す、管理人様の頭を悩ませる野郎だ。まあ、しかし……彼女の話を聞くのは、悪くない。',
+          by: 'ウーティス',
         },
       ],
   },
@@ -31,7 +32,8 @@ export const profiles = {
     color: '#31473a',
     reading: '{{○○○○}} 12月12日',
     number: 'No.12',
-    portrait: '../images/Outis_ID_Photo_3.png',
+    portrait: 'images/Outis_ID_Photo_3.png',
+    emblem: 'images/Outis_Icon_2.png',
     facts: [
       ['年齢', '{{○○○}}'],
       ['職歴', '軍人'],
