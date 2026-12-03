@@ -5,6 +5,7 @@ import { createBookshelf } from '../bookshelf.js';
 import { bookStack, inkwell, teacup, ticketPunch, starFrame } from './props.js'; // 小物
 import { createWindow } from './background.js';
 import { profiles } from '../crew-data.js';
+import { recordTexture } from '../record-texture.js';
 
 // ローポリの材質を作る道具
 const mat = (color) => new THREE.MeshStandardMaterial({ color, flatShading: true });
@@ -120,6 +121,29 @@ export function createDesk() {
   addOutline(astelFile);
   addOutline(outisFile);
 
+  // ファイルの上に、記録書を乗せる
+  function addRecord(file, profile) {
+    const texture = recordTexture(profile);
+    const paper = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.81, 1.08),
+      new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: 0.95,                         // 紙なので、テカらせない
+        polygonOffset: true,                     // ファイルの天面とチカチカしないように
+        polygonOffsetFactor: -1,
+      })
+    );
+    paper.rotation.x = -Math.PI / 2;   // 寝かせる（記録書の上側が奥になる）
+    paper.position.y = 0.016;          // ファイルの天面（0.015）のほんの少し上
+    paper.receiveShadow = true;
+    file.add(paper);                   // ファイルの子にする → 一緒に動く・回る
+    return texture.userData.ready;
+  }
+  const recordsReady = Promise.all([
+    addRecord(astelFile, profiles.astel),
+    addRecord(outisFile, profiles.outis),
+  ]);
+
   // ===== 星図（アステルの持ち物） =====
   const chart = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.7), mat(0x2c3a5c));
   chart.rotation.x = -Math.PI / 2;
@@ -169,5 +193,5 @@ export function createDesk() {
     put(punch, L.ticketPunch);
   }
 
-  return { object: group, files: { astel: astelFile, outis: outisFile }, update, setLayout, setHovered };
+  return { object: group, files: { astel: astelFile, outis: outisFile }, update, setLayout, setHovered, ready: recordsReady };
 }

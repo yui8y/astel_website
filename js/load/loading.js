@@ -9,6 +9,7 @@ export async function finishLoading() {
   if (!el) return;
 
   await document.fonts.ready;   // フォントの読み込みを待つ
+  await Promise.all(waitFor);
   await nextFrame();            // 最初の景色が描かれるのを待つ
   await nextFrame();
 

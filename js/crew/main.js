@@ -7,6 +7,7 @@ import { createViewFitter } from './view-fitter.js';
 import { profiles } from './crew-data.js';
 import { createPicker } from './picker.js';
 import { showProfile } from './profile-card.js';
+import { finishLoading } from '../load/loading.js';
 
 // ===== 舞台・カメラ・ライト =====
 const scene = new THREE.Scene();
@@ -53,12 +54,16 @@ const view = createViewFitter(camera, scene, {
 // ===== 机に向かうカメラ =====
 const intro = createCameraIntro(camera, { ...view, duration: 2.8 });
 
+// ===== ロード画面（記録書が描けるまで待つ） =====
+let started = false;
+finishLoading([desk.ready]).then(() => { started = true; });
+
 // ===== ファイルを選んで、プロフィールを開く =====
 let openCard = null;
 createPicker(camera, [desk.files.astel, desk.files.outis], {
   onHover: (file) => desk.setHovered(file),
   onPick: (file) => {
-    if (openCard) return;   // もう開いていたら、何もしない
+    if (!started || openCard) return;   // ロード中は開かない
     desk.setHovered(null);
     openCard = showProfile(profiles[file.userData.id], {
       onClose: () => { openCard = null; },
@@ -72,8 +77,9 @@ function animate(timestamp) {
   timer.update(timestamp);
   const delta = timer.getDelta();
 
-  intro.update(delta);
+  if (started) intro.update(delta);   // ロード画面が消えてから、座る動きを始める
   desk.update(delta);
   renderer.render(scene, camera);
+  //console.log(renderer.info.render.calls);   // 1フレームのドローコール数
 }
 renderer.setAnimationLoop(animate);
