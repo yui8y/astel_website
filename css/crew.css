@@ -27,7 +27,7 @@ body::after {
   background: radial-gradient(ellipse at center, transparent 55%, rgba(10, 6, 4, 0.55) 100%);
 }
 
-/* ===== 記録（ぼろぼろの紙） ===== */
+/* ===== 記録 ===== */
 .profile-backdrop {
   position: fixed;
   inset: 0;
@@ -43,7 +43,7 @@ body::after {
 }
 .profile-backdrop.is-open { opacity: 1; }
 
-/* 影と傾き（紙の外側） */
+/* 影と、画面に合わせた縮小（紙の外側） */
 .profile-sheet {
   width: 480px;
   flex: none;
@@ -55,44 +55,41 @@ body::after {
   transform: scale(var(--fit, 1));
 }
 
-/* 紙 */
+/* 紙（480 × 640 ＝ 3：4） */
 .profile-card {
   position: relative;
   display: flex;
-  flex-direction: column;                              /* 中身を上から順に並べる */
-  height: 640px;                                       /* 480 × 640 ＝ 3：4 */
+  flex-direction: column;
+  height: 640px;
   padding: 0 0 28px;
-  box-sizing: border-box;                              /* 余白も含めて 640px */
-  overflow: hidden;                                    /* はみ出しても、紙の外には出さない */
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;              /* 透かしを「紙の色より上・文字より下」に */
   background-color: #c8bb9c;
   background-size: cover;
   color: #2b2620;
-  font-family: 'Zen Old Mincho', serif;   /* 'DotGothic16' → 明朝体へ */
-  letter-spacing: 0.05em;                 /* 少し字間を空けると、活字っぽくなる */
-  isolation: isolate;
+  font-family: 'Zen Old Mincho', serif;
+  letter-spacing: 0.05em;
 }
 
+/* 背景の透かし */
 .profile-emblem {
   position: absolute;
   left: 50%;
-  top: 58%;                    /* 記録欄のあたりに来るよう、少し下寄せ */
+  top: 58%;
   width: 70%;
   transform: translate(-50%, -50%);
-  z-index: -1;                 /* 文字や写真の後ろへ */
+  z-index: -1;
   opacity: 0.12;
-  filter: grayscale(1);        /* 色を抜いて、インクで刷ったように */
-  mix-blend-mode: multiply;    /* 紙の模様と馴染ませる */
-  pointer-events: none;        /* クリックの邪魔をしない */
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 
-.profile-header {
-  font-family: 'DotGothic16', monospace;
-}
-
-/*ぼかし*/
+/* インクのにじみ ＋ 文章中の改行を活かす */
 .profile-facts,
 .profile-section-text,
-.profile-quote {
+.profile-saying-text {
   text-shadow: 0 0 0.6px rgba(43, 38, 32, 0.6);
   white-space: pre-line;
 }
@@ -103,16 +100,16 @@ body::after {
   align-items: center;
   gap: 16px;
   padding: 12px 12px 10px 24px;
-  background: rgba(36, 32, 27, 0.9);
-  color: #e9e2cf;
-  letter-spacing: 0.15em;
   background: var(--accent, #24201b);
+  color: #e9e2cf;
+  font-family: 'DotGothic16', monospace;
+  letter-spacing: 0.15em;
 }
 .profile-number { opacity: 0.7; }
 
 /* × ボタン */
 .profile-close {
-  margin-left: auto;              /* 右端に寄せる */
+  margin-left: auto;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -127,20 +124,6 @@ body::after {
 .profile-close:hover { color: #ffffff; }
 .profile-close:focus-visible { outline: 2px solid #e9e2cf; outline-offset: 2px; }
 
-/* はんこ */
-.profile-stamp {
-  position: absolute;
-  top: 70px;
-  right: 28px;
-  padding: 4px 10px;
-  border: 2px solid rgba(150, 30, 30, 0.7);
-  color: rgba(150, 30, 30, 0.7);
-  font-size: 16px;
-  letter-spacing: 0.2em;
-  transform: rotate(12deg);
-  mix-blend-mode: multiply;        /* 紙に、インクがしみ込んだように */
-}
-
 /* 上半分：写真（左）と項目（右） */
 .profile-top {
   display: grid;
@@ -150,10 +133,8 @@ body::after {
   align-items: start;
 }
 
-/* テープで留めた写真（まっすぐ） */
-.profile-photo {
-  position: relative;
-}
+/* テープで留めた写真 */
+.profile-photo { position: relative; }
 .profile-photo::before {
   content: '';
   position: absolute;
@@ -163,10 +144,10 @@ body::after {
   width: 60px;
   height: 18px;
   background: rgba(235, 225, 195, 0.65);
-  transform: translateX(-50%) rotate(-3deg);  /* 真ん中に寄せて、テープだけほんの少し斜めに */
+  transform: translateX(-50%) rotate(-3deg);
 }
 
-/* 写真：身長の目盛りの前 */
+/* 写真欄（写真が無いときは、身長の目盛りの前に立つシルエット） */
 .profile-portrait {
   position: relative;
   aspect-ratio: 3 / 4;
@@ -187,14 +168,7 @@ body::after {
 .profile-mark:nth-child(2) { top: 28%; }
 .profile-mark:nth-child(3) { top: 50%; }
 .profile-mark:nth-child(4) { top: 72%; }
-.profile-portrait img {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .profile-silhouette {
-  position: relative;
   width: 100%;
   height: 100%;
   background: radial-gradient(circle at 50% 35%, #6b6252 16%, transparent 17%),
@@ -202,11 +176,21 @@ body::after {
   opacity: 0.7;
 }
 
+/* 写真があるとき：背景と目盛りを消して、透過画像をまるごと表示 */
+.profile-portrait:has(img) { background: none; }
+.profile-portrait:has(img) .profile-mark { display: none; }
+.profile-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
 /* 項目 */
 .profile-facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 10px 10px;
+  gap: 10px;
   margin: 0;
   align-content: start;
 }
@@ -222,64 +206,38 @@ body::after {
   color: #141210;
   line-height: 1.2;
   letter-spacing: -0.05em;
-  user-select: none;              /* なぞって選べないように */
+  user-select: none;
 }
 
+/* 赤字 */
+.profile-warning {
+  color: #8b1e1e;
+  font-weight: 700;
+}
+
+/* 記録欄 */
 .profile-section-text {
   margin: 10px 24px 0;
   font-size: 12px;
   line-height: 1.8;
 }
 
-.profile-warning {
-  color: #8b1e1e;      /* 古いハンコみたいな、くすんだ赤 */
-  font-weight: 700;    /* 太字（Zen Old Mincho の 700 を読み込み済み） */
-}
-
-
+/* 名言（いつも紙の一番下） */
 .profile-saying {
-  margin: 14px 28px 0;          /* figure は元々左右に大きな余白があるので上書き */
+  order: 1;                        /* データの順番に関係なく、最後に並べる */
+  margin: auto 28px 0;             /* 上の余白を「残り全部」にして、下に押し付ける */
 }
-
 .profile-saying-text {
-  margin: 0;                    /* blockquote の元々の余白も消す */
+  margin: 0;
   font-size: 13px;
   line-height: 1.9;
 }
-
 .profile-saying-by {
   margin-top: 6px;
-  text-align: right;            /* 名前は右寄せ */
+  text-align: right;
   font-size: 12px;
   opacity: 0.75;
 }
-
-.profile-portrait {
-  position: relative;
-  overflow: hidden; 
-}
-
-.profile-portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;        /* 画像を切らずに、まるごと枠の中に収める */
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));   /* 透過の形に沿った影 */
-}
-
-/* 写真があるときは、身長の目盛り・縞模様の背景を消す */
-.profile-portrait:has(img) {
-  background: none;
-}
-
-.profile-portrait:has(img) .profile-mark {
-  display: none;
-}
-
-/* 写真があるときは、身長の目盛りを出さない（元の画像にもう入ってるから） */
-.profile-portrait:has(img) .profile-mark {
-  display: none;
-}
-
 
 @media (prefers-reduced-motion: reduce) {
   .profile-backdrop, .profile-sheet { transition: none; }

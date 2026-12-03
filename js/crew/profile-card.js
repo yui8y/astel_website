@@ -65,9 +65,6 @@ export function showProfile(profile, { onClose } = {}) {
   closeButton.type = 'button';
   closeButton.setAttribute('aria-label', '閉じる');
 
-  // ===== はんこ（データにあるときだけ） =====
-  if (profile.stamp) make('span', 'profile-stamp', card, profile.stamp);
-
   // ===== 上半分：写真（左）と項目（右） =====
   const top = make('div', 'profile-top', card);
 
@@ -98,7 +95,7 @@ export function showProfile(profile, { onClose } = {}) {
     if (by) {
       const saying = make('figure', 'profile-saying', card);
       const body = make('blockquote', 'profile-saying-text', saying);
-      fillText(body, `「${text}」`);
+      fillText(body, `${text}`);
       make('figcaption', 'profile-saying-by', saying, `――${by}`);
       return;
     }
