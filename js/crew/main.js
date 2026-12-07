@@ -101,8 +101,8 @@ createPicker(camera, [desk.files.astel, desk.files.outis], {
 const timer = new Timer();
 function animate(timestamp) {
   timer.update(timestamp);
-  const delta = timer.getDelta();
-
+  const delta = Math.min(timer.getDelta(), 1 / 30);   // ← 長くても 1/30 秒分しか進めない
+  
   if (started) intro.update(delta);   // ロード画面が消えてから、座る動きを始める
   desk.update(delta);
   renderer.render(scene, camera);
