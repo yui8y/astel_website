@@ -56,7 +56,31 @@ const intro = createCameraIntro(camera, { ...view, duration: 2.8 });
 
 // ===== ロード画面（記録書が描けるまで待つ） =====
 let started = false;
-finishLoading([desk.ready]).then(() => { started = true; });
+finishLoading([desk.ready]).then(() => {
+  started = true;
+  setTimeout(showHint, 2800);
+});
+
+// ===== 最初だけの案内 =====
+const HINT_KEY = 'crew-hint-seen';
+const hint = document.getElementById('crew-hint');
+const canHover = window.matchMedia('(hover: hover)').matches;   // マウスがある端末か
+hint.textContent = canHover ? 'ファイルをクリックして、記録を開く' : 'ファイルをタップして、記録を開く';
+
+let hintSeen = false;
+try { hintSeen = localStorage.getItem(HINT_KEY) === '1'; } catch {}
+
+function showHint() {
+  if (hintSeen) return;
+  hint.classList.add('is-shown');
+  desk.flash();
+}
+function hideHint() {
+  hint.classList.remove('is-shown');
+  hintSeen = true;
+  try { localStorage.setItem(HINT_KEY, '1'); } catch {}
+}
+
 
 // ===== ファイルを選んで、プロフィールを開く =====
 let openCard = null;
@@ -65,6 +89,7 @@ createPicker(camera, [desk.files.astel, desk.files.outis], {
   onHover: (file) => desk.setHovered(file),
   onPick: (file) => {
     if (!started || openCard) return;   // ロード中は開かない
+    hideHint();
     desk.setHovered(null);
     openCard = showProfile(profiles[file.userData.id], {
       onClose: () => { openCard = null; },

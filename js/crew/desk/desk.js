@@ -163,6 +163,12 @@ export function createDesk() {
   function setHovered(file) {
     hovered = file;
   }
+  
+  // ===== 最初の案内で、ファイルを一瞬光らせる =====
+  let flashTime = 0;                        // 光る残り時間（秒）
+  function flash(duration = 1.6) {
+    flashTime = duration;
+  }
 
   // ===== 毎フレーム =====
   const damp = THREE.MathUtils.damp;
@@ -171,6 +177,8 @@ export function createDesk() {
     t += delta;
     lantern.update(delta);
 
+    flashTime = Math.max(0, flashTime - delta);
+    const flashGlow = flashTime > 0 ? (0.5 + Math.sin(t * 8) * 0.5) * Math.min(1, flashTime) : 0;
     for (const file of [astelFile, outisFile]) {
       const glow = file === hovered ? 0.85 + Math.sin(t * 4) * 0.15 : 0; // 乗っていたら、ゆっくり明滅
       const m = file.userData.outline.material;
@@ -193,5 +201,5 @@ export function createDesk() {
     put(punch, L.ticketPunch);
   }
 
-  return { object: group, files: { astel: astelFile, outis: outisFile }, update, setLayout, setHovered, ready: recordsReady };
+  return { object: group, files: { astel: astelFile, outis: outisFile }, update, setLayout, setHovered, flash, ready: recordsReady };
 }

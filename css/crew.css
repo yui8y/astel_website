@@ -46,6 +46,9 @@ body::after {
 
 /* 影と、画面に合わせた縮小（紙の外側） */
 .profile-sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%; 
   width: 480px;
   flex: none;
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
@@ -241,6 +244,26 @@ body::after {
   opacity: 0.75;
 }
 
+.crew-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 48px;
+  z-index: 4;
+  margin: 0;
+  padding: 8px 16px;
+  transform: translateX(-50%);
+  font-family: 'DotGothic16', monospace;
+  font-size: 16px;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+  color: #e9dcc0;
+  background: rgba(21, 17, 28, 0.6);   /* 部屋の色の、半透明の帯 */
+  opacity: 0;
+  pointer-events: none;                 /* タップの邪魔をしない */
+  transition: opacity 0.8s ease;
+}
+.crew-hint.is-shown { opacity: 1; }
+
 @media (prefers-reduced-motion: reduce) {
-  .profile-backdrop, .profile-sheet { transition: none; }
+  .profile-backdrop, .profile-sheet, .crew-hint { transition: none; }
 }
