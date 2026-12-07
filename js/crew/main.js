@@ -61,6 +61,7 @@ finishLoading([desk.ready]).then(() => { started = true; });
 // ===== ファイルを選んで、プロフィールを開く =====
 let openCard = null;
 createPicker(camera, [desk.files.astel, desk.files.outis], {
+  element: renderer.domElement,
   onHover: (file) => desk.setHovered(file),
   onPick: (file) => {
     if (!started || openCard) return;   // ロード中は開かない

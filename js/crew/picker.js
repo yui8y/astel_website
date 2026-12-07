@@ -17,6 +17,7 @@ export function createPicker(camera, targets, { onHover, onPick }) {
   const pointer = new THREE.Vector2();
   let hovered = null;
   let downAt = null;   // 押した場所（なぞったか判定する用）
+  let lastType = 'mouse';   // 最後に押したのが、マウスか指か
 
   // 画面の1点から光線を飛ばして、当たった物を返す
   function castAt(x, y) {
@@ -45,21 +46,24 @@ export function createPicker(camera, targets, { onHover, onPick }) {
     onHover(hovered);
   }
 
-  // ホバーはマウスのときだけ（指には「乗せる」が無いので）
-  window.addEventListener('pointermove', (event) => {
+  // ホバーはマウスのときだけ
+  element.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'mouse') setHovered(check(event, false));
   });
 
-  window.addEventListener('pointerdown', (event) => {
+  element.addEventListener('pointerdown', (event) => {
     downAt = { x: event.clientX, y: event.clientY };
+    lastType = event.pointerType;   // ← 押した瞬間に覚えておく
   });
 
-  window.addEventListener('click', (event) => {
-    // 押した場所から大きく動いていたら、なぞっただけなので無視
+   element.addEventListener('click', (event) => {
     if (downAt && Math.hypot(event.clientX - downAt.x, event.clientY - downAt.y) > DRAG_LIMIT) return;
-
-    const isTouch = event.pointerType === 'touch' || event.pointerType === 'pen';
+    
+    // click が教えてくれなければ、押したときに覚えた種類を使う
+    const type = event.pointerType || lastType;
+    const isTouch = type === 'touch' || type === 'pen';
     const target = check(event, isTouch);
+
     if (!target) return;
 
     if (isTouch) {
