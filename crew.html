@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/crew.css">
   <link rel="stylesheet" href="css/loading.css">
+  <link rel="stylesheet" href="css/nav.css">
   <script type="importmap">
     {
       "imports": {
@@ -20,6 +21,7 @@
     }
   </script>
   <script type="module" src="js/crew/main.js"></script>
+  <script type="module" src="js/nav.js"></script>
 </head>
 <body>
   <div id="loading" class="loading">
@@ -31,7 +33,20 @@
       一部コードは生成AIを利用して作成しています。
     </p>
   </div>
-  <a class="back-link" href="index.html">← 駅へ戻る</a>
+
+  <header class="site-nav" id="site-nav" data-mode="burger">   <!-- ← いつもハンバーガー -->
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="メニューを開く">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="nav-menu" class="nav-menu" aria-label="サイトメニュー">
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html">HOME</a></li>
+        <li><a class="nav-link" href="crew.html" aria-current="page">乗務員名簿</a></li>   <!-- ← 今いる場所 -->
+        <li><a class="nav-link" href="index.html#ticket">切符発行</a></li>                 <!-- ← トップに戻って発行 -->
+      </ul>
+    </nav>
+  </header>
+
   <p id="crew-hint" class="crew-hint" role="status"></p>
 </body>
 </html>

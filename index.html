@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/loading.css">
   <link rel="stylesheet" href="css/ticket.css">
+  <link rel="stylesheet" href="css/nav.css">
   <script type="importmap">
       {
       "imports": {
@@ -17,6 +18,7 @@
       }
   </script>
   <script type="module" src="./js/main.js"></script>
+  <script type="module" src="js/nav.js"></script>
 </head>
 
 <body>
@@ -29,7 +31,20 @@
       一部コードは生成AIを利用して作成しています。
     </p>
   </div>
-  <a class="crew-link" href="crew.html">乗務員名簿</a>
+
+  <header class="site-nav" id="site-nav">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="メニューを開く">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="nav-menu" class="nav-menu" aria-label="サイトメニュー">
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html" aria-current="page">HOME</a></li>
+        <li><a class="nav-link" href="crew.html">乗務員名簿</a></li>
+        <li><button class="nav-link" type="button" id="ticket-button">切符発行</button></li>
+      </ul>
+    </nav>
+  </header>
+
 </body>
 
 </html>

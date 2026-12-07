@@ -130,7 +130,13 @@ let ticketCard = null;
 const ticketButton = createTicketButton(() => startTicket());
 ticketButton.setEnabled(false);
 if (getTodayTicket()) ticketButton.setLabel('切符確認');
-ready.then(() => ticketButton.setEnabled(true));
+ready.then(() => {
+  ticketButton.setEnabled(true);
+  if (location.hash === '#ticket') {                          // 名簿の「切符発行」から来た？
+    history.replaceState(null, '', location.pathname);        // #ticket を消す（再読み込みで何度も出ないように）
+    startTicket();
+  }
+});
 
 async function startTicket() {
   if (ticket) return;

@@ -1,0 +1,109 @@
+/* ===== サイトメニュー（共通） ===== */
+.site-nav {
+  --nav-color: var(--hud-color, #2a2440);      /* 文字と線の色（ページごとに上書きできる） */
+  /*--nav-glow: rgba(255, 255, 255, 0.5);*/
+  --nav-panel: rgba(53, 52, 82, 0.92);      /* ハンバーガーを開いたときの背景 */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  font-family: 'DotGothic16', monospace;
+  pointer-events: none;                        /* 帯の空いている所は、下の3Dに触れるように */
+}
+.site-nav > * { pointer-events: auto; }
+
+/* 横並び（PCのトップ） */
+.nav-list {
+  display: flex;
+  justify-content: flex-end;
+  gap: 40px;
+  margin: 0;
+  padding: 28px 40px;
+  list-style: none;
+}
+
+.nav-link {
+  position: relative;
+  display: inline-block;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0.2em;
+  color: var(--nav-color);
+  text-shadow: 0 0 6px var(--nav-glow);
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* 文字の左上の線：ふだんは長さ0 */
+.nav-link::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -8px;
+  width: 0;
+  height: 2px;
+  background: currentColor;
+  transition: width 0.35s ease;
+}
+.nav-link[aria-current="page"]::before { width: 20px; }           /* 今いる場所：短い線 */
+.nav-link:not(:disabled):hover::before,
+.nav-link:focus-visible::before { width: calc(100% + 16px); }     /* ホバー：線が伸びる */
+
+.nav-link:disabled { opacity: 0.3; cursor: default; }
+.nav-link:focus-visible { outline: 2px solid var(--nav-color); outline-offset: 4px; }
+
+/* ===== ハンバーガー ===== */
+.nav-toggle {
+  display: none;
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 10px 8px;
+  color: var(--nav-color);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.nav-toggle span {
+  display: block;
+  height: 2px;
+  background: currentColor;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.nav-toggle span + span { margin-top: 8px; }
+
+/* 開いたら × に（上と下の線を、真ん中に寄せて斜めに） */
+.site-nav.is-open .nav-toggle span:nth-child(1) { transform: translateY(10px) rotate(45deg); }
+.site-nav.is-open .nav-toggle span:nth-child(2) { opacity: 0; }
+.site-nav.is-open .nav-toggle span:nth-child(3) { transform: translateY(-10px) rotate(-45deg); }
+
+.site-nav.is-burger .nav-toggle { display: block; }
+.site-nav.is-burger .nav-menu {
+  position: fixed;
+  inset: 0;
+  background: var(--nav-panel);
+  opacity: 0;
+  visibility: hidden;                          /* 閉じている間は、Tabキーでも入れない */
+  transition: opacity 0.3s ease, visibility 0.3s;
+}
+.site-nav.is-burger.is-open .nav-menu {
+  opacity: 1;
+  visibility: visible;
+}
+.site-nav.is-burger .nav-list {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 40px;
+  padding: 96px 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link::before, .nav-toggle span, .site-nav.is-burger .nav-menu { transition: none; }
+}

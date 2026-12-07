@@ -1,16 +1,12 @@
 export function createTicketButton(onClick) {
-  const button = document.createElement('button');
-  button.className = 'ticket-button';
-  button.type = 'button';
-  button.textContent = '切符発行';
-  button.addEventListener('click', onClick);
-  document.body.appendChild(button);
+  const button = document.getElementById('ticket-button');   // HTMLのメニューにあるボタンを使う
+  if (!button) return { setEnabled() {}, setLabel() {} };
 
-  // 切符を出している間は押せないようにする
+  button.addEventListener('click', onClick);
+
   function setEnabled(on) {
     button.disabled = !on;
   }
-
   function setLabel(text) {
     button.textContent = text;
   }
