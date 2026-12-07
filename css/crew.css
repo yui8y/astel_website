@@ -52,11 +52,11 @@ body::after {
   width: 480px;
   flex: none;
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
-  transform: translateY(8px) scale(var(--fit, 1));
+  transform: translate(-50%, calc(-50% + 8px)) scale(var(--fit, 1));
   transition: transform 0.3s ease;
 }
 .profile-backdrop.is-open .profile-sheet {
-  transform: scale(var(--fit, 1));
+  transform: translate(-50%, -50%) scale(var(--fit, 1));
 }
 
 /* 紙（480 × 640 ＝ 3：4） */

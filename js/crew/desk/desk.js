@@ -180,9 +180,10 @@ export function createDesk() {
     flashTime = Math.max(0, flashTime - delta);
     const flashGlow = flashTime > 0 ? (0.5 + Math.sin(t * 8) * 0.5) * Math.min(1, flashTime) : 0;
     for (const file of [astelFile, outisFile]) {
-      const glow = file === hovered ? 0.85 + Math.sin(t * 4) * 0.15 : 0; // 乗っていたら、ゆっくり明滅
+      const hoverGlow = file === hovered ? 0.85 + Math.sin(t * 4) * 0.15 : 0; // 乗っていたら、ゆっくり明滅
+      const glow = Math.max(hoverGlow, flashGlow);                              // 案内の光と、強い方を使う
       const m = file.userData.outline.material;
-      m.opacity = damp(m.opacity, glow, 12, delta);                    // ふわっと光る・消える
+      m.opacity = damp(m.opacity, glow, 12, delta);                            // ふわっと光る・消える
     }
   }
 
