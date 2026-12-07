@@ -40,7 +40,7 @@ function fillText(el, text) {
 export function showProfile(profile, { onClose } = {}) {
   const lastFocus = document.activeElement;
 
-  const backdrop = make('div', 'profile-backdrop', document.body);
+  const backdrop = make('div', 'profile-backdrop');
   const sheet = make('div', 'profile-sheet', backdrop);   // 影と傾きの担当
   const card = make('section', 'profile-card', sheet);    // 紙そのもの
   card.setAttribute('role', 'dialog');
@@ -106,8 +106,8 @@ export function showProfile(profile, { onClose } = {}) {
 
   // ===== 画面に収まらなければ縮める =====
   function fit() {
-    const byHeight = (window.innerHeight - 48) / sheet.offsetHeight;
-    const byWidth = (window.innerWidth - 32) / sheet.offsetWidth;
+    const byHeight = (window.innerHeight - 48) / 640;   // 紙の高さ
+    const byWidth = (window.innerWidth - 32) / 480;     // 紙の幅
     sheet.style.setProperty('--fit', Math.min(1, byHeight, byWidth));
   }
 
@@ -134,6 +134,7 @@ export function showProfile(profile, { onClose } = {}) {
   window.addEventListener('resize', fit);
 
   fit();
+  document.body.appendChild(backdrop); 
 
   requestAnimationFrame(() => {
     backdrop.classList.add('is-open');
