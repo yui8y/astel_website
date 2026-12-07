@@ -12,7 +12,7 @@ for (let i = 0; i < 8; i++) {
 }
 
 // マウス・指で3Dの物を選ぶ
-export function createPicker(camera, targets, { onHover, onPick }) {
+export function createPicker(camera, targets, { element = window, onHover, onPick }) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let hovered = null;
