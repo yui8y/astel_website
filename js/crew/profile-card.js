@@ -133,8 +133,9 @@ export function showProfile(profile, { onClose } = {}) {
   window.addEventListener('keydown', onKey);
   window.addEventListener('resize', fit);
 
+  fit();
+
   requestAnimationFrame(() => {
-    fit();
     backdrop.classList.add('is-open');
     closeButton.focus();
   });
