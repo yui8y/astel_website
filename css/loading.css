@@ -39,3 +39,14 @@
 .subtitle-rest {
   visibility: hidden; /* 場所はとるけど、見えない */
 }
+
+.loading-note {
+  position: absolute;
+  bottom: 24px;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+  opacity: 0.6;
+}

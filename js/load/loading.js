@@ -4,7 +4,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 // 準備ができたら、ローディング画面をふわっと消す
-export async function finishLoading() {
+export async function finishLoading(waitFor = []) {
   const el = document.getElementById('loading');
   if (!el) return;
 
