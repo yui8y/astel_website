@@ -111,8 +111,9 @@ body::after {
 .profile-close {
   margin-left: auto;
   width: 32px;
-  height: 32px;
+  height: 44px;
   padding: 0;
+  margin-right: -6px; 
   font-family: inherit;
   font-size: 16px;
   line-height: 1;

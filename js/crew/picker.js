@@ -1,31 +1,75 @@
 import * as THREE from 'three';
 
-// マウスで3Dの物を選ぶ
+const TOUCH_RADIUS = 18;   // 指で触ったとき、この半径（px）以内なら「当たり」にする
+const DRAG_LIMIT = 10;     // これ以上指が動いたら、「なぞった」とみなして開かない
+const TAP_DELAY = 150;     // 指のとき、光ってから開くまでの時間（ms）
+
+// 指で触った点のまわり、8方向も調べる（中心＋円周）
+const OFFSETS = [[0, 0]];
+for (let i = 0; i < 8; i++) {
+  const a = (i / 8) * Math.PI * 2;
+  OFFSETS.push([Math.cos(a), Math.sin(a)]);
+}
+
+// マウス・指で3Dの物を選ぶ
 export function createPicker(camera, targets, { onHover, onPick }) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let hovered = null;
+  let downAt = null;   // 押した場所（なぞったか判定する用）
 
-  // 画面の位置を -1〜1 に直して、光線を飛ばす
-  function check(event) {
-    pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = -(event.clientY / window.innerHeight) * 2 + 1; // 画面は下がプラス、3Dは上がプラス
+  // 画面の1点から光線を飛ばして、当たった物を返す
+  function castAt(x, y) {
+    pointer.x = (x / window.innerWidth) * 2 - 1;
+    pointer.y = -(y / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hit = raycaster.intersectObjects(targets, false)[0];
     return hit ? hit.object : null;
   }
 
-  window.addEventListener('pointermove', (event) => {
-    const next = check(event);
-    if (next !== hovered) {
-      hovered = next;
-      document.body.style.cursor = hovered ? 'pointer' : '';
-      onHover(hovered);
+  // マウスなら1点だけ、指なら周りも調べる
+  function check(event, isTouch) {
+    const r = isTouch ? TOUCH_RADIUS : 0;
+    for (const [dx, dy] of OFFSETS) {
+      const found = castAt(event.clientX + dx * r, event.clientY + dy * r);
+      if (found) return found;
+      if (r === 0) break;   // マウスは中心だけで十分
     }
+    return null;
+  }
+
+  function setHovered(next) {
+    if (next === hovered) return;
+    hovered = next;
+    document.body.style.cursor = hovered ? 'pointer' : '';
+    onHover(hovered);
+  }
+
+  // ホバーはマウスのときだけ（指には「乗せる」が無いので）
+  window.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse') setHovered(check(event, false));
+  });
+
+  window.addEventListener('pointerdown', (event) => {
+    downAt = { x: event.clientX, y: event.clientY };
   });
 
   window.addEventListener('click', (event) => {
-    const target = check(event);
-    if (target) onPick(target);
+    // 押した場所から大きく動いていたら、なぞっただけなので無視
+    if (downAt && Math.hypot(event.clientX - downAt.x, event.clientY - downAt.y) > DRAG_LIMIT) return;
+
+    const isTouch = event.pointerType === 'touch' || event.pointerType === 'pen';
+    const target = check(event, isTouch);
+    if (!target) return;
+
+    if (isTouch) {
+      setHovered(target);                          // まず白く光らせて「触ったよ」を伝える
+      setTimeout(() => {
+        setHovered(null);
+        onPick(target);
+      }, TAP_DELAY);
+    } else {
+      onPick(target);
+    }
   });
 }
