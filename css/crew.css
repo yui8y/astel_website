@@ -252,7 +252,6 @@ body::after {
 .site-nav {
   --nav-color: #e9dcc0;
   --nav-glow: rgba(0, 0, 0, 0.6);
-  --nav-panel: rgba(21, 17, 28, 0.92);   /* 部屋の色の、半透明 */
 }
 
 @media (prefers-reduced-motion: reduce) {

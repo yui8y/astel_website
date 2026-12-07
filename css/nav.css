@@ -1,7 +1,7 @@
 /* ===== サイトメニュー（共通） ===== */
 .site-nav {
-  --nav-color: var(--hud-color, #2a2440);      /* 文字と線の色（ページごとに上書きできる） */
-  /*--nav-glow: rgba(255, 255, 255, 0.5);*/
+  --nav-color: var(--hud-color, #2a2440);      /* 閉じている時：文字と線の色 */
+  --nav-open-color: #fffff0;                   /* 開いた時：ロード画面と同じアイボリー */
   --nav-panel: rgba(53, 52, 82, 0.92);      /* ハンバーガーを開いたときの背景 */
   position: fixed;
   top: 0;
@@ -63,8 +63,8 @@
   top: 16px;
   right: 16px;
   z-index: 2;
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   padding: 10px 8px;
   color: var(--nav-color);
   background: none;
@@ -73,16 +73,17 @@
 }
 .nav-toggle span {
   display: block;
-  height: 2px;
+  height: 3px;
+  border-radius: 3px;
   background: currentColor;
   transition: transform 0.3s ease, opacity 0.3s ease;
 }
 .nav-toggle span + span { margin-top: 8px; }
 
 /* 開いたら × に（上と下の線を、真ん中に寄せて斜めに） */
-.site-nav.is-open .nav-toggle span:nth-child(1) { transform: translateY(10px) rotate(45deg); }
+.site-nav.is-open .nav-toggle span:nth-child(1) { transform: translateY(11px) rotate(45deg); }
 .site-nav.is-open .nav-toggle span:nth-child(2) { opacity: 0; }
-.site-nav.is-open .nav-toggle span:nth-child(3) { transform: translateY(-10px) rotate(-45deg); }
+.site-nav.is-open .nav-toggle span:nth-child(3) { transform: translateY(-11px) rotate(-45deg); }
 
 .site-nav.is-burger .nav-toggle { display: block; }
 .site-nav.is-burger .nav-menu {
@@ -102,6 +103,15 @@
   justify-content: flex-start;
   gap: 40px;
   padding: 96px 48px;
+}
+
+/* 開いたメニューの中は、ロード画面と同じ色合いに */
+.site-nav.is-burger .nav-link {
+  color: var(--nav-open-color);
+  text-shadow: 0 0 8px rgba(255, 255, 240, 0.35);   /* 星みたいに、ほんのり光る */
+}
+.site-nav.is-open .nav-toggle {
+  color: var(--nav-open-color);                      /* × もアイボリーに */
 }
 
 @media (prefers-reduced-motion: reduce) {
