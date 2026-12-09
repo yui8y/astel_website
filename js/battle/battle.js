@@ -2,7 +2,7 @@ import { CARDS, DECKS, TYPES } from './cards.js';
 
 const MAX_HP = 40;
 const START_LIGHT = 3;
-const MAX_LIGHT = 4;
+export const MAX_LIGHT = 4;
 const HAND_SIZE = 4;
 const SANITY_LIMIT = 45;   // 精神力は -45 〜 45
 

@@ -2,10 +2,11 @@
 body.battle-page {
   margin: 0;
   min-height: 100dvh;
+  overflow-x: hidden;
   overflow-y: auto;          /* style.css の overflow: hidden を、このページだけ解除 */
   color: #fffff0;
   background:
-    radial-gradient(ellipse at 50% 40%, rgba(83, 82, 122, 0.6), transparent 70%),
+    radial-gradient(ellipse at 50% 45%, rgba(83, 82, 122, 0.7), transparent 65%),
     #1b1a2c;
   font-family: 'Zen Old Mincho', serif;
 }
@@ -19,94 +20,198 @@ body.battle-page {
 .battle {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   max-width: 760px;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 88px 16px 32px;
+  padding: 80px 16px 16px;
   box-sizing: border-box;
 }
 
-/* ---- キャラクター選び ---- */
+/* ===== 相手を選ぶ ===== */
 .battle-select {
+  margin: auto 0;
   text-align: center;
-  padding-top: 10vh;
 }
 .battle-title {
-  margin: 0 0 8px;
-  font-size: 32px;
+  margin: 0 0 40px;
+  font-size: 28px;
+  font-weight: 400;
   letter-spacing: 0.4em;
+  animation: rise 0.8s ease both;
 }
-.battle-lead { margin: 0 0 32px; opacity: 0.8; }
-.select-row {
+.rival-row {
   display: flex;
   justify-content: center;
-  gap: 24px;
+  gap: 48px;
 }
-.select-button {
-  min-width: 160px;
-  padding: 14px 24px;
-  font: inherit;
-  font-size: 18px;
-  letter-spacing: 0.2em;
-  color: #fffff0;
-  background: var(--accent, #353452);
-  border: 1px solid rgba(255, 255, 240, 0.35);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.select-button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
-.select-button:focus-visible { outline: 2px solid #fffff0; outline-offset: 4px; }
-
-/* ---- 体力・精神力 ---- */
-.status {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas:
-    "name bar hp"
-    "name sanity light";
+.rival {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px 16px;
-  padding: 10px 16px;
-  background: rgba(0, 0, 0, 0.35);
-  border-left: 4px solid var(--accent);
+  gap: 6px;
+  padding: 8px;
+  font: inherit;
+  color: #fffff0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  animation: rise 0.8s ease both;
 }
+.rival:nth-child(2) { animation-delay: 0.15s; }
+.rival-icon {
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 0 transparent);
+  transition: transform 0.35s ease, filter 0.35s ease;
+}
+.rival:hover .rival-icon,
+.rival:focus-visible .rival-icon {
+  transform: scale(1.08) rotate(-4deg);
+  filter: drop-shadow(0 0 18px var(--accent)) drop-shadow(0 0 6px #fffff0);
+}
+.rival-name { font-size: 22px; letter-spacing: 0.3em; }
+.rival-sub { font-size: 13px; opacity: 0.6; }
+.rival:focus-visible { outline: none; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ===== 体力・精神力 ===== */
+.status {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  grid-template-areas:
+    "icon name bar hp"
+    "icon name sanity light";
+  align-items: center;
+  gap: 2px 14px;
+  padding: 8px 24px 8px 8px;
+  isolation: isolate;
+}
+/* 背景の帯（右端を斜めに切る）。ダメージの数字が切れないよう、帯だけを切り抜く */
+.status::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), rgba(0, 0, 0, 0.35) 60%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.status-icon { grid-area: icon; width: 44px; height: 44px; object-fit: contain; }
 .status-name { grid-area: name; font-size: 18px; letter-spacing: 0.15em; }
-.status-bar { grid-area: bar; height: 8px; background: rgba(255, 255, 255, 0.15); }
+.status-bar { grid-area: bar; height: 8px; background: rgba(0, 0, 0, 0.4); }
 .status-fill {
   height: 100%;
   background: linear-gradient(90deg, #b8342f, #e0574a);
-  transition: width 0.5s ease;
+  transition: width 0.6s ease;
 }
 .status-hp { grid-area: hp; font-size: 14px; }
 .status-sanity { grid-area: sanity; font-size: 13px; color: #8fd3ff; }
 .status-light { grid-area: light; font-size: 14px; color: #ffd86b; letter-spacing: 0.1em; }
 
-/* ---- 場 ---- */
+/* ダメージの数字 */
+.damage-pop {
+  position: absolute;
+  right: 40%;
+  top: -8px;
+  font-size: 32px;
+  font-weight: 700;
+  color: #ff6a5a;
+  text-shadow: 0 0 10px rgba(255, 60, 40, 0.8), 0 2px 0 #3a0b08;
+  pointer-events: none;
+}
+
+/* ===== 場 ===== */
 .battle-field {
+  position: relative;
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
-  min-height: 220px;
+  min-height: 230px;
 }
-.slot { display: flex; justify-content: center; }
-.slot--player { order: 1; }            /* 並び：自分のカード・メッセージ・相手のカード */
-.battle-message { order: 2; }
-.slot--enemy { order: 3; }
+.slot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
 .battle-message {
+  position: relative;
+  z-index: 4;                 /* カードが重なっても、文字は上に */
   margin: 0;
-  min-width: 9em;
+  min-width: 8em;
   text-align: center;
   font-size: 18px;
   letter-spacing: 0.1em;
 }
+.battle-message.is-match {
+  font-size: 40px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.2em;
+  color: #ffd04a;
+  text-shadow: 0 0 16px rgba(255, 200, 60, 0.9);
+}
 
-/* ---- 手札 ---- */
+/* ぶつかった瞬間の閃光 */
+.clash-flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffff0 0%, rgba(255, 210, 80, 0.6) 30%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* カードの上に出る、威力の数字 */
+.power-badge {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  z-index: 3;
+  translate: -50% 0;
+  font-size: 44px;
+  font-weight: 700;
+  color: #fffff0;
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.95), 0 0 4px #000;
+  pointer-events: none;
+}
+.power-badge:empty { display: none; }
+
+/* ===== 手札：扇形 ===== */
 .battle-hand {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
+  position: relative;
+  height: 220px;
+  margin-top: auto;
+}
+.battle-hand .card {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: var(--i);
+  transform: translate(calc(-50% + var(--x, 0px)), var(--y, 0px)) rotate(var(--r, 0deg));
+  transform-origin: 50% 100%;
+  animation: deal 0.4s ease both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.battle-hand .card:not(:disabled):hover,
+.battle-hand .card:not(:disabled):focus-visible {
+  z-index: 20;
+  transform: translate(calc(-50% + var(--x, 0px)), -28px) rotate(0deg) scale(1.1);
+}
+@keyframes deal {
+  from { opacity: 0; translate: 0 60px; }
+  to   { opacity: 1; translate: 0 0; }
 }
 
 /* ===== カード ===== */
@@ -123,22 +228,19 @@ body.battle-page {
   color: #fffff0;
   text-align: left;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 40%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 40%),
     #24222f;
   border: 3px solid var(--rank);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 6px 14px rgba(0, 0, 0, 0.5);
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
 }
 .card--hardcover { --rank: #5b8fc7; }
 .card--limited   { --rank: #a46cd1; }
 
-.card:not(:disabled):hover {
-  transform: translateY(-8px);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 14px var(--rank);
-}
+.card:not(:disabled):hover { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 18px var(--rank); }
 .card:disabled { cursor: default; }
-.battle-hand .card:disabled { opacity: 0.4; }
+.battle-hand .card:disabled { filter: brightness(0.45) saturate(0.6); }
 .card:focus-visible { outline: 2px solid #fffff0; outline-offset: 3px; }
 
 /* 左上のコスト（光） */
@@ -157,7 +259,6 @@ body.battle-page {
   border-radius: 50%;
   box-shadow: 0 0 10px rgba(255, 210, 80, 0.8);
 }
-
 .card-type {
   position: absolute;
   top: 8px;
@@ -168,15 +269,8 @@ body.battle-page {
   border: 1px solid var(--rank);
 }
 .card--block .card-type, .card--evade .card-type { color: #8fd3ff; }
+.card-name { margin-top: auto; font-size: 15px; font-weight: 700; line-height: 1.4; }
 
-.card-name {
-  margin-top: auto;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-/* 威力：基礎値 ＋ コイン */
 .card-power {
   display: flex;
   align-items: center;
@@ -189,22 +283,22 @@ body.battle-page {
 .card-coins { display: flex; gap: 3px; }
 .card-coin-power { font-size: 12px; opacity: 0.8; }
 
-/* コイン：まだ弾いてない → 表（金色） → 裏（くすむ） */
+/* コイン：まだ → 表（金色） → 裏（くすむ） */
 .coin {
   width: 12px;
   height: 12px;
   border: 1px solid #d8c27a;
   border-radius: 50%;
-  transition: transform 0.25s ease, background 0.25s ease;
 }
-.coin.is-heads { background: #ffd04a; box-shadow: 0 0 6px #ffd04a; transform: rotateY(360deg); }
-.coin.is-tails { background: #4a4655; border-color: #6a6575; transform: rotateY(360deg); }
+.coin.is-heads { background: #ffd04a; box-shadow: 0 0 8px #ffd04a; }
+.coin.is-tails { background: #4a4655; border-color: #6a6575; }
 
 /* 場に出したカード */
-.card.is-played { cursor: default; }
-.card.is-winner { box-shadow: 0 0 18px var(--rank), 0 0 0 2px #fffff0; }
+.card.is-played { width: 140px; cursor: default; }
+.card.is-winner { box-shadow: 0 0 24px var(--rank), 0 0 0 2px #fffff0; }
+.card.is-loser { filter: brightness(0.55); }
 
-/* ---- 結果 ---- */
+/* ===== 結果 ===== */
 .battle-end {
   position: fixed;
   inset: 0;
@@ -215,26 +309,48 @@ body.battle-page {
   justify-content: center;
   gap: 12px;
   padding: 24px;
-  background: rgba(27, 26, 44, 0.9);
+  background: rgba(27, 26, 44, 0.92);
   text-align: center;
+  animation: rise 0.6s ease both;
 }
-.end-result { margin: 0 0 16px; font-size: 32px; letter-spacing: 0.5em; }
+.end-result { margin: 0 0 16px; font-size: 36px; letter-spacing: 0.5em; }
 .end-line { margin: 0; line-height: 1.8; }
 .end-speaker { display: block; font-size: 13px; opacity: 0.7; }
-.battle-end .select-button { margin-top: 24px; }
+.again-button {
+  margin-top: 24px;
+  padding: 12px 32px;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0.3em;
+  color: #fffff0;
+  background: none;
+  border: 1px solid rgba(255, 255, 240, 0.6);
+  cursor: pointer;
+}
+.again-button:hover { background: rgba(255, 255, 240, 0.1); }
+.again-button:focus-visible { outline: 2px solid #fffff0; outline-offset: 4px; }
 
-/* ---- スマホ ---- */
+/* ===== スマホ ===== */
 @media (max-width: 560px) {
-  .battle { padding-top: 80px; }
-  .card { width: 96px; padding: 24px 7px 7px; }
+  .battle { padding-top: 72px; }
+  .rival-row { gap: 16px; }
+  .rival-icon { width: 130px; height: 130px; }
+  .card { width: 92px; padding: 22px 6px 6px; }
+  .card.is-played { width: 100px; }
   .card-name { font-size: 12px; }
   .card-base { font-size: 15px; }
   .card-coin-power { display: none; }
-  .battle-field { gap: 8px; min-height: 170px; }
-  .battle-message { min-width: 5em; font-size: 15px; }
-  .status { grid-template-columns: auto 1fr; grid-template-areas: "name hp" "bar bar" "sanity light"; }
+  .battle-field { gap: 6px; min-height: 180px; }
+  .battle-message { min-width: 4.5em; font-size: 14px; }
+  .battle-message.is-match { font-size: 24px; }
+  .battle-message { text-shadow: 0 0 6px #000, 0 0 12px #000; }
+  .power-badge { font-size: 32px; }
+  .battle-hand { height: 170px; }
+  .status { grid-template-columns: auto auto 1fr; grid-template-areas: "icon name hp" "icon bar bar" "icon sanity light"; }
+  .status-icon { width: 36px; height: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .coin, .status-fill, .select-button { transition: none; }
+  .card, .status-fill, .rival-icon { transition: none; }
+  .battle-title, .rival, .battle-hand .card, .battle-end { animation: none; }
 }

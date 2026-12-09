@@ -3,8 +3,9 @@ import { CARDS, TYPES } from './cards.js';
 import { profiles } from '../crew/crew-data.js';
 
 const NAMES = { astel: 'アステル', outis: 'ウーティス' };
+const ICONS = { astel: 'images/Astel_Icon_1.png', outis: 'images/Outis_Icon_1.png' };
 
-// 勝負のひとこと（[話す人, セリフ]）。ここを書き換えると、会話が変わる
+// 勝負のあとのひとこと（[話す人, セリフ]）。ここを書き換えると、会話が変わる
 const ENDINGS = {
   astel: {
     win:  [['outis', '……ふん。今回は、私の負けを認めよう。'], ['astel', 'やったぁ。ウー、もう一回する？']],
@@ -19,6 +20,12 @@ const ENDINGS = {
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduceMotion ? 0 : ms));
 
+// Web Animations API：動かして、終わるまで待てる（動きを減らす設定なら、すぐ終わる）
+function animate(el, keyframes, options) {
+  if (reduceMotion) return Promise.resolve();
+  return el.animate(keyframes, { easing: 'ease-out', ...options }).finished;
+}
+
 // 決まったクラスの要素を作って、親に入れる（文字は textContent で安全に）
 function make(tag, className, parent, text) {
   const el = document.createElement(tag);
@@ -26,6 +33,13 @@ function make(tag, className, parent, text) {
   if (text !== undefined) el.textContent = text;
   if (parent) parent.appendChild(el);
   return el;
+}
+
+function makeIcon(id, parent, className) {
+  const img = make('img', className, parent);
+  img.src = ICONS[id];
+  img.alt = '';
+  return img;
 }
 
 // コストで、カードの枠の色（ランク）を決める
@@ -60,10 +74,12 @@ function renderCard(id, parent) {
 function createStatus(parent, fighter, side) {
   const box = make('section', `status status--${side}`, parent);
   box.style.setProperty('--accent', profiles[fighter.id].color);
+  makeIcon(fighter.id, box, 'status-icon');
   make('span', 'status-name', box, NAMES[fighter.id]);
 
   const bar = make('div', 'status-bar', box);
-  const fill = make('div', 'status-fill', bar);
+  make('div', 'status-fill', bar);
+  const fill = bar.firstChild;
   const hp = make('span', 'status-hp', box);
   const sanity = make('span', 'status-sanity', box);
   const light = side === 'player' ? make('span', 'status-light', box) : null;
@@ -74,43 +90,83 @@ function createStatus(parent, fighter, side) {
     sanity.textContent = `精神力 ${fighter.sanity > 0 ? '+' : ''}${fighter.sanity}`;
     if (light) light.textContent = `光 ${'●'.repeat(fighter.light)}${'○'.repeat(MAX_LIGHT - fighter.light)}`;
   }
-  return { update };
+
+  // ダメージの数字を浮かべて、体力バーを揺らす
+  async function hit(damage) {
+    const pop = make('span', 'damage-pop', box, `-${damage}`);
+    animate(bar, [
+      { transform: 'translateX(0)' }, { transform: 'translateX(-6px)' },
+      { transform: 'translateX(5px)' }, { transform: 'translateX(0)' },
+    ], { duration: 300 });
+    await animate(pop, [
+      { opacity: 0, transform: 'translateY(10px) scale(0.6)' },
+      { opacity: 1, transform: 'translateY(-10px) scale(1.4)', offset: 0.25 },
+      { opacity: 0, transform: 'translateY(-40px) scale(1)' },
+    ], { duration: 1000 });
+    pop.remove();
+  }
+
+  return { update, hit };
 }
 
-// コインを1枚ずつ弾く
-async function revealCoins(cardEl, coins) {
+// ===== 手札：扇形に並べる =====
+function layoutFan(hand) {
+  const cards = [...hand.children];
+  const n = cards.length;
+  if (n === 0) return;
+  const cardW = cards[0].offsetWidth;
+  const step = Math.min(cardW * 0.75, (hand.clientWidth - cardW) / Math.max(1, n - 1));
+  cards.forEach((card, i) => {
+    const t = i - (n - 1) / 2;                       // 真ん中が 0、左がマイナス、右がプラス
+    card.style.setProperty('--x', `${t * step}px`);
+    card.style.setProperty('--y', `${t * t * 6}px`); // 端ほど下がって、半円っぽく
+    card.style.setProperty('--r', `${t * 7}deg`);    // 端ほど傾く
+    card.style.setProperty('--i', i);
+  });
+}
+
+// コインを弾いて、威力の数字を数え上げる
+async function flipCoins(cardEl, badge, card, coins) {
+  let power = card.base;
+  badge.textContent = String(power);
   const els = cardEl.querySelectorAll('.coin');
   for (let i = 0; i < coins.length; i++) {
-    await wait(260);
+    await wait(220);
     els[i].classList.add(coins[i] ? 'is-heads' : 'is-tails');
+    animate(els[i], [{ transform: 'scale(2.2)' }, { transform: 'scale(1)' }], { duration: 300 });
+    if (coins[i]) {
+      power += card.coinPower;
+      badge.textContent = String(power);
+      animate(badge, [{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 300 });
+    }
   }
-}
-
-function clashText({ clash }, playerId, enemyId) {
-  if (!clash.winner) return '互角……！';
-  const winner = NAMES[clash.winner === 'a' ? playerId : enemyId];
-  const damage = clash.damageToA || clash.damageToB;
-  return damage ? `${winner}の勝ち！ ${damage} ダメージ` : `${winner}が受け流した`;
 }
 
 // ===== 画面全体 =====
 export function startBattleView(root) {
+  let onResize = null;
   showSelect();
 
-  // ---- キャラクター選び ----
+  // ---- 相手を選ぶ ----
   function showSelect() {
+    if (onResize) window.removeEventListener('resize', onResize);
     root.replaceChildren();
     const box = make('section', 'battle-select', root);
-    make('h1', 'battle-title', box, '手合わせ');
-    make('p', 'battle-lead', box, 'どちらで挑む？');
-    const row = make('div', 'select-row', box);
-    for (const id of ['astel', 'outis']) {
-      const button = make('button', 'select-button', row, NAMES[id]);
+    make('h1', 'battle-title', box, '誰と戦いますか');
+    const row = make('div', 'rival-row', box);
+
+    for (const enemyId of ['astel', 'outis']) {
+      const playerId = enemyId === 'astel' ? 'outis' : 'astel';
+      const button = make('button', 'rival', row);
       button.type = 'button';
-      button.style.setProperty('--accent', profiles[id].color);
-      button.addEventListener('click', () => startGame(id));
+      button.setAttribute('aria-label', `${NAMES[enemyId]}と戦う`);
+      button.style.setProperty('--accent', profiles[enemyId].color);
+      makeIcon(enemyId, button, 'rival-icon');
+      make('span', 'rival-name', button, NAMES[enemyId]);
+      make('span', 'rival-sub', button, `${NAMES[playerId]}として挑む`);
+      button.addEventListener('click', () => startGame(playerId));
     }
-    row.querySelector('button').focus();
+    row.querySelector('button').focus({ preventScroll: true });
   }
 
   // ---- 勝負 ----
@@ -121,10 +177,11 @@ export function startBattleView(root) {
 
     const enemyStatus = createStatus(root, battle.enemy, 'enemy');
     const field = make('section', 'battle-field', root);
-    const enemySlot = make('div', 'slot slot--enemy', field);
+    const playerSlot = make('div', 'slot slot--player', field);
     const message = make('p', 'battle-message', field, 'カードを選んでください');
     message.setAttribute('role', 'status');
-    const playerSlot = make('div', 'slot slot--player', field);
+    const enemySlot = make('div', 'slot slot--enemy', field);
+    const flash = make('div', 'clash-flash', field);
     const playerStatus = createStatus(root, battle.player, 'player');
     const hand = make('div', 'battle-hand', root);
     let busy = false;
@@ -137,50 +194,115 @@ export function startBattleView(root) {
         el.disabled = busy || !ok.includes(id);
         el.addEventListener('click', () => onPlay(id));
       }
+      layoutFan(hand);
     }
+    onResize = () => layoutFan(hand);
+    window.addEventListener('resize', onResize);
 
-    function refresh() {
+    function refreshStatus() {
       enemyStatus.update();
       playerStatus.update();
-      renderHand();
+    }
+
+    // 場にカードを出す（自分は下から、相手は上から飛んでくる）
+    function placeCard(slot, id, fromY) {
+      slot.replaceChildren();
+      const card = renderCard(id, slot);
+      card.tabIndex = -1;
+      card.classList.add('is-played');
+      const badge = make('span', 'power-badge', slot);
+      animate(card, [
+        { opacity: 0, transform: `translateY(${fromY}px) scale(0.7) rotate(${fromY > 0 ? -12 : 12}deg)` },
+        { opacity: 1, transform: 'translateY(0) scale(1) rotate(0)' },
+      ], { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)' });
+      return { card, badge };
     }
 
     async function onPlay(id) {
       if (busy) return;
       busy = true;
-      renderHand();                         // 演出中は、手札を押せなくする
+      renderHand();
 
       const result = battle.play(id);
       if (!result) { busy = false; renderHand(); return; }
 
-      // 出したカードを、場に並べる
-      playerSlot.replaceChildren();
-      enemySlot.replaceChildren();
-      const playerCard = renderCard(id, playerSlot);
-      const enemyCard = renderCard(result.enemyCardId, enemySlot);
-      playerCard.tabIndex = enemyCard.tabIndex = -1;
-      playerCard.classList.add('is-played');
-      enemyCard.classList.add('is-played');
+      // ① カードが飛んでくる
+      message.textContent = '';
+      const p = placeCard(playerSlot, id, 260);
+      const e = placeCard(enemySlot, result.enemyCardId, -260);
+      await wait(420);
 
-      message.textContent = 'マッチ！';
-      await revealCoins(playerCard, result.player.coins);
-      await revealCoins(enemyCard, result.enemy.coins);
+      // ② ぶつかる：左右から中央へ突っ込んで、閃光と揺れ
+      message.textContent = 'MATCH';
+      message.classList.add('is-match');
+      await Promise.all([
+        animate(p.card, [{ transform: 'translateX(0)' }, { transform: 'translateX(40px)' }, { transform: 'translateX(0)' }],
+          { duration: 260, easing: 'ease-in-out' }),
+        animate(e.card, [{ transform: 'translateX(0)' }, { transform: 'translateX(-40px)' }, { transform: 'translateX(0)' }],
+          { duration: 260, easing: 'ease-in-out' }),
+        wait(130).then(() => Promise.all([
+          animate(flash, [{ opacity: 0.9, transform: 'scale(0.3)' }, { opacity: 0, transform: 'scale(1.6)' }], { duration: 420 }),
+          animate(root, [
+            { transform: 'translate(0, 0)' }, { transform: 'translate(-6px, 3px)' },
+            { transform: 'translate(5px, -4px)' }, { transform: 'translate(-3px, 2px)' }, { transform: 'translate(0, 0)' },
+          ], { duration: 260 }),
+        ])),
+      ]);
+      message.classList.remove('is-match');
+      message.textContent = '';
+
+      // ③ コインを弾く（自分 → 相手）
+      await flipCoins(p.card, p.badge, CARDS[id], result.player.coins);
+      await flipCoins(e.card, e.badge, CARDS[result.enemyCardId], result.enemy.coins);
       message.textContent = `${result.player.power}　対　${result.enemy.power}`;
-      await wait(700);
+      await wait(450);
 
-      message.textContent = clashText(result, playerId, enemyId);
-      if (result.clash.winner === 'a') playerCard.classList.add('is-winner');
-      if (result.clash.winner === 'b') enemyCard.classList.add('is-winner');
-      busy = !!result.over;
-      refresh();
+      // ④ 決着：勝った方が押し込み、負けた方が弾き飛ばされる
+      const { winner, damageToA, damageToB } = result.clash;
+      const reach = field.clientWidth < 500 ? 0.4 : 1;   // 狭い画面では、動く距離を短く
+      if (winner) {
+        const [win, lose, side] = winner === 'a' ? [p, e, 1] : [e, p, -1];
+        const dir = side * reach;
+        win.card.classList.add('is-winner');
+        lose.card.classList.add('is-loser');
+        animate(win.card, [
+          { transform: 'translateX(0) scale(1)' },
+          { transform: `translateX(${dir * 60}px) scale(1.12)`, offset: 0.4 },
+          { transform: 'translateX(0) scale(1.05)' },
+        ], { duration: 420, fill: 'forwards' });
+        await wait(160);
+        animate(lose.card, [
+          { transform: 'translateX(0) rotate(0)' },
+          { transform: `translateX(${dir * 50}px) rotate(${dir * 14}deg)`, offset: 0.35 },
+          { transform: `translateX(${dir * 20}px) rotate(${dir * 6}deg)` },
+        ], { duration: 520, fill: 'forwards' });
+      } else {
+        // 互角：お互いに弾かれる
+        animate(p.card, [{ transform: 'translateX(0)' }, { transform: 'translateX(-30px)' }, { transform: 'translateX(0)' }], { duration: 400 });
+        animate(e.card, [{ transform: 'translateX(0)' }, { transform: 'translateX(30px)' }, { transform: 'translateX(0)' }], { duration: 400 });
+      }
+
+      const damage = damageToA || damageToB;
+      const winnerName = winner ? NAMES[winner === 'a' ? playerId : enemyId] : '';
+      if (!winner) message.textContent = '互角……！';
+      else message.textContent = damage ? `${winnerName}の勝ち！` : `${winnerName}が受け流した`;
+
+      refreshStatus();
+      if (damageToA) await playerStatus.hit(damageToA);
+      if (damageToB) await enemyStatus.hit(damageToB);
+      await wait(400);
 
       if (result.over) {
-        await wait(900);
+        await wait(500);
         showEnd(playerId, result.over === 'player');
+        return;
       }
+      busy = false;
+      renderHand();
     }
 
-    refresh();
+    refreshStatus();
+    renderHand();
   }
 
   // ---- 結果 ----
@@ -195,9 +317,9 @@ export function startBattleView(root) {
       make('span', 'end-speaker', p, NAMES[who]);
       p.append(`「${line}」`);
     }
-    const again = make('button', 'select-button', overlay, 'もう一度');
+    const again = make('button', 'again-button', overlay, 'もう一度');
     again.type = 'button';
     again.addEventListener('click', showSelect);
-    again.focus();
+    again.focus({ preventScroll: true });
   }
 }
