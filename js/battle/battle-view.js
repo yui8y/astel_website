@@ -4,7 +4,6 @@ import { profiles } from '../crew/crew-data.js';
 
 const NAMES = { astel: 'アステル', outis: 'ウーティス' };
 const ICONS = { astel: 'images/Astel_Icon_1.png', outis: 'images/Outis_Icon_1.png' };
-const SHORT = { slash: '斬', pierce: '貫', blunt: '打', block: '防', evade: '避' };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // 勝負のあとのひとこと
@@ -49,7 +48,28 @@ function rank(card) {
   return 'paperback';
 }
 
-// ===== 戦闘ページ（カード） =====
+// ===== ダイスの種類のアイコン（SVG） =====
+const ICON_PATHS = {
+  slash:  'M4 19C11 17 17 11 19 4C21 12 14 19 4 19Z',                                   // 三日月の斬撃
+  pierce: 'M2 11h9V8l11 4-11 4v-3H2z',                                                  // 突きの矢じり
+  blunt:  'M12 2l2 6 6-2-3 6 5 3-6 1 1 6-5-4-5 4 1-6-6-1 5-3-3-6 6 2z',                 // 打撃の衝撃
+  block:  'M12 2l8 3v7c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V5z',                           // 盾
+  evade:  'M3 17c4-7 10-9 16-8l-1-4 5 6-6 5 1-4c-5-1-10 1-15 5z',                        // 身をかわす
+};
+
+function typeIcon(type, parent, className) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add(className);
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', ICON_PATHS[type]);
+  svg.appendChild(path);
+  parent.appendChild(svg);
+  return svg;
+}
+
+// ===== 戦闘ページ（トランプ風のカード） =====
 function renderPage(cardId, parent, { tag = 'button', owner } = {}) {
   const card = CARDS[cardId];
   const el = make(tag, `page page--${rank(card)}`, parent);
@@ -57,16 +77,30 @@ function renderPage(cardId, parent, { tag = 'button', owner } = {}) {
   const diceText = card.dice.map((d) => `${TYPES[d.type].label}${d.min}から${d.max}`).join('、');
   el.setAttribute('aria-label', `${card.name}。コスト${card.cost}。${diceText}`);
 
-  make('span', 'page-cost', el, String(card.cost));
-  make('span', 'page-name', el, card.name);
-  const art = make('span', 'page-art', el);
-  if (owner) makeIcon(owner, art, 'page-art-icon');
-  const list = make('ul', 'page-dice', el);
+  // 左上の角：コスト（トランプの数字）と、ダイスの種類（トランプのマーク）
+  const corner = make('span', 'page-corner', el);
+  make('span', 'page-cost', corner, String(card.cost));
+  const list = make('ul', 'page-dice', corner);
   card.dice.forEach((d) => {
     const li = make('li', `pdie pdie--${d.type}`, list);
-    make('span', 'pdie-type', li, SHORT[d.type]);
+    typeIcon(d.type, li, 'pdie-icon');
     make('span', 'pdie-range', li, `${d.min}-${d.max}`);
   });
+
+  // 右下の角：トランプみたいに、さかさまの飾り（数字と1つ目のマークだけ）
+  const mirror = make('span', 'page-corner page-corner--mirror', el);
+  mirror.setAttribute('aria-hidden', 'true');
+  make('span', 'page-cost', mirror, String(card.cost));
+  typeIcon(card.dice[0].type, make('span', `mirror-suit pdie--${card.dice[0].type}`, mirror), 'pdie-icon');
+
+  // 真ん中の絵：cards.js に art があればそれ、無ければ持ち主のエンブレム
+  const art = make('span', 'page-art', el);
+  const img = make('img', card.art ? 'page-art-img' : 'page-art-img is-emblem', art);
+  img.src = card.art || ICONS[owner];
+  img.alt = '';
+
+  // 下の技名
+  make('span', 'page-name', el, card.name);
   return el;
 }
 
@@ -126,7 +160,8 @@ function layoutFan(hand) {
 }
 
 // ===== 画面全体 =====
-export function startBattleView(root) {
+// spots：3Dの舞台で、二人が立つ場所（画面の座標）を教えてくれる関数
+export function startBattleView(root, { spots } = {}) {
   let cleanup = () => {};
   showSelect();
 
@@ -188,7 +223,6 @@ export function startBattleView(root) {
       const dice = make('div', 'figure-dice', fig);
       const body = make('div', 'figure-body', fig);
       makeIcon(f.id, body, 'figure-icon');
-      make('span', 'figure-base', body);
       figures[side] = { fig, dice, body };
     }
 
@@ -208,6 +242,7 @@ export function startBattleView(root) {
       renderDice();
       renderHand();
       renderPreview();
+      placeFigures();
       drawArrows();
       go.disabled = busy || !!battle.over;
       if (player.staggered) tip.textContent = '混乱している……この幕は動けない';
@@ -266,6 +301,19 @@ export function startBattleView(root) {
       if (target) renderPage(target.cardId, pageSlots[other], { tag: 'div', owner: (other === 'player' ? player : enemy).id });
     }
 
+    // 二人を、3Dの舞台の立ち位置に合わせて置く（足もとが、その点に来る）
+    function placeFigures() {
+      if (!spots) return;
+      const s = stage.getBoundingClientRect();
+      const points = spots();
+      for (const side of ['player', 'enemy']) {
+        const x = Math.min(Math.max(points[side].x - s.left, 60), s.width - 60);
+        const y = Math.min(Math.max(points[side].y - s.top, 120), s.height);
+        figures[side].fig.style.left = `${x}px`;
+        figures[side].fig.style.top = `${y}px`;
+      }
+    }
+
     // 矢印：ダイス → 狙っている相手のダイス（いなければ本人）
     function centerOf(el) {
       const s = stage.getBoundingClientRect();
@@ -318,7 +366,8 @@ export function startBattleView(root) {
       render();
     }
 
-    const onResize = () => { layoutFan(hand); drawArrows(); };
+    // 3Dのカメラが合わせ終わってから測りたいので、1フレーム待つ
+    const onResize = () => requestAnimationFrame(() => { layoutFan(hand); placeFigures(); drawArrows(); });
     window.addEventListener('resize', onResize);
     cleanup = () => window.removeEventListener('resize', onResize);
 

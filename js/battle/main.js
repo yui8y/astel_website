@@ -1,11 +1,10 @@
-import { createBattle, playable } from './battle.js';
-import { CARDS } from './cards.js';
 import { startBattleView } from './battle-view.js';
+import { createBattleStage } from './stage3d.js';
 
-const battle = createBattle('astel');
+const backdrop = createBattleStage();
 
-
-startBattleView(document.getElementById('battle'));
+// ゲーム画面（二人は、3Dの舞台の立ち位置に置く）
+startBattleView(document.getElementById('battle'), { spots: backdrop.spots });
 
 // Console から遊べるようにする（テスト用）
 /*window.battle = battle;

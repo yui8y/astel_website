@@ -6,16 +6,19 @@ body.battle-page {
   --stagger: #f0c13a;
   --player-arrow: #6ec3ff;
   --enemy-arrow: #ff4a4a;
+  --page-w: clamp(92px, 14.5vh, 140px);      /* カードの幅：画面の高さに合わせて伸び縮み */
+  --page-h: calc(var(--page-w) * 1.4);
   margin: 0;
-  min-height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;          /* style.css の overflow: hidden を、このページだけ解除 */
   color: #fffff0;
-  background:
-    radial-gradient(ellipse at 50% 55%, rgba(70, 60, 92, 0.75), transparent 70%),
-    radial-gradient(ellipse at 50% 120%, rgba(201, 162, 74, 0.12), transparent 60%),
-    #120f17;
+  background: #0e0b14;
   font-family: 'Zen Old Mincho', serif;
+}
+
+/* 背景の3D（いちばん奥に固定） */
+canvas.battle-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
 }
 
 .battle-page .site-nav {
@@ -27,24 +30,25 @@ body.battle-page {
   display: flex;
   flex-direction: column;
   max-width: 1100px;
-  min-height: 100dvh;
+  height: 100dvh;                 /* 画面ぴったり（スクロールしない） */
   margin: 0 auto;
   padding: 72px 16px 12px;
   box-sizing: border-box;
 }
 .battle.is-playing {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
 }
 
-/* ===== 相手を選ぶ ===== */
+/* ===== 相手を選ぶ（ここだけ光る） ===== */
 .battle-select { margin: auto 0; text-align: center; }
 .battle-title {
   margin: 0 0 40px;
   font-size: 28px;
   font-weight: 400;
   letter-spacing: 0.4em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   animation: rise 0.8s ease both;
 }
 .rival-row { display: flex; justify-content: center; gap: 48px; }
@@ -70,7 +74,7 @@ body.battle-page {
 }
 .rival:hover .rival-icon,
 .rival:focus-visible .rival-icon {
-  transform: scale(1.08) rotate(-4deg);
+  transform: scale(1.06);
   filter: drop-shadow(0 0 18px var(--accent)) drop-shadow(0 0 6px #fffff0);
 }
 .rival-name { font-size: 22px; letter-spacing: 0.3em; }
@@ -90,14 +94,9 @@ body.battle-page {
   gap: 12px;
 }
 
-.panel {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
+.panel { display: flex; gap: 12px; align-items: center; }
 .panel--enemy { flex-direction: row-reverse; text-align: right; }
 
-/* まるい肖像（外側に、金と感情の輪） */
 .panel-portrait {
   flex: none;
   display: grid;
@@ -115,21 +114,17 @@ body.battle-page {
 .panel-head { display: flex; align-items: baseline; gap: 10px; }
 .panel--enemy .panel-head { flex-direction: row-reverse; }
 .panel-name { font-size: 18px; letter-spacing: 0.15em; }
-.panel-emotion {
-  font-size: 12px;
-  color: #ff8ad8;
-  text-shadow: 0 0 6px rgba(255, 80, 200, 0.6);
-}
+.panel-emotion { font-size: 12px; color: #ff8ad8; }
 
 .gauge { display: flex; align-items: center; gap: 8px; }
 .panel--enemy .gauge { flex-direction: row-reverse; }
 .gauge-bar {
   flex: 1;
   height: 8px;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.6);
   box-shadow: inset 0 0 0 1px var(--gold-soft);
 }
-.panel--enemy .gauge-bar { transform: scaleX(-1); }    /* 右から減るように */
+.panel--enemy .gauge-bar { transform: scaleX(-1); }
 .gauge-fill { height: 100%; transition: width 0.5s ease; }
 .gauge--hp .gauge-fill { background: linear-gradient(90deg, #8e1f1a, var(--hp)); }
 .gauge--stagger .gauge-fill { background: linear-gradient(90deg, #9a7412, var(--stagger)); }
@@ -139,140 +134,168 @@ body.battle-page {
 
 .panel-light { display: flex; gap: 4px; }
 .panel--enemy .panel-light { justify-content: flex-end; }
-.light {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1px solid var(--gold);
-}
-.light.is-on { background: radial-gradient(circle, #fff6c0, #ffcf3f 70%); box-shadow: 0 0 6px #ffcf3f; }
+.light { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--gold); }
+.light.is-on { background: radial-gradient(circle, #fff6c0, #ffcf3f 70%); }
 
 /* ぶつかり合うページを見せる場所 */
 .bt-pages {
   display: flex;
   gap: 16px;
-  min-height: 200px;
+  min-height: calc(var(--page-h) + 16px);
   padding: 8px 16px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.15));
+  box-sizing: border-box;
+  background: rgba(10, 8, 14, 0.7);
   box-shadow: inset 0 0 0 1px var(--gold-soft);
 }
-.page-slot { width: 140px; display: flex; justify-content: center; }
+.page-slot { width: var(--page-w); display: flex; justify-content: center; }
 
-/* ===== 戦闘ページ（カード） ===== */
+/* ===== 戦闘ページ（トランプ風のカード） =====
+   中の大きさは全部 em。カードの幅（--page-w）に合わせて、文字も飾りも一緒に縮む */
 .page {
-  --rank: #6fae6a;
+  --rank: #5d8f5f;                               /* 内側の枠線の色（ランク） */
+  --attack: #c8432b;                             /* マークの色：攻撃は赤、防御は青、回避は青緑 */
+  --block: #2f6bb8;
+  --evade: #23907a;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 140px;
-  aspect-ratio: 5 / 7;
+  display: block;
+  width: var(--page-w);
+  height: var(--page-h);
   padding: 0;
   box-sizing: border-box;
   overflow: hidden;
   font: inherit;
-  color: #fffff0;
+  font-size: calc(var(--page-w) / 10);           /* 1em ＝ カード幅の 1/10 */
+  color: #1d1a20;
   text-align: left;
-  background: #0d0b10;
-  border: 2px solid var(--rank);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--rank) 55%, transparent), 0 6px 14px rgba(0, 0, 0, 0.6);
+  background:
+    radial-gradient(ellipse at 50% 45%, #fbf7ec, #efe6d2 75%, #e2d6bd);
+  border-radius: 0.7em;
+  box-shadow: 0 0.35em 0.9em rgba(0, 0, 0, 0.55), inset 0 0 0 0.1em rgba(0, 0, 0, 0.15);
   cursor: pointer;
 }
-.page--hardcover { --rank: #4f8fe0; }
-.page--limited   { --rank: #b46ce0; }
+.page--hardcover { --rank: #3f6fae; }
+.page--limited   { --rank: #8556b4; }
 
-.page-cost {
+/* 内側の細い枠（ランクの色） */
+.page::before {
+  content: '';
   position: absolute;
-  top: 4px;
-  left: 4px;
+  inset: 0.45em;
+  border: 0.08em solid var(--rank);
+  border-radius: 0.4em;
+  pointer-events: none;
+}
+
+/* 角の数字とマーク */
+.page-corner {
+  position: absolute;
+  top: 0.55em;
+  left: 0.55em;
   z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15em;
+  padding: 0.1em 0.2em 0.25em 0.1em;
+  background: color-mix(in srgb, #fbf7ec 85%, transparent);
+  border-radius: 0.3em;
+}
+.page-corner--mirror {
+  top: auto;
+  left: auto;
+  right: 0.55em;
+  bottom: 0.55em;
+  align-items: center;
+  padding: 0.1em;
+  transform: rotate(180deg);
+}
+.page-cost {
+  font-size: 2em;
   font-weight: 700;
-  color: #2a2000;
-  background: radial-gradient(circle, #fff6c0, #ffcf3f 70%);
-  border-radius: 50%;
-  box-shadow: 0 0 8px #ffcf3f;
+  line-height: 1;
+  color: var(--rank);
 }
-.page-name {
-  padding: 6px 6px 5px 32px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--rank) 70%, #000), transparent);
-}
-.page-art {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  background:
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 6px, transparent 6px 12px),
-    radial-gradient(circle, #3a3644, #141218 80%);
-}
-.page-art-icon { width: 60%; opacity: 0.35; filter: grayscale(1); }
+.page-corner--mirror .page-cost { font-size: 1.3em; }
 
 .page-dice {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.1em;
   margin: 0;
-  padding: 5px 6px 6px;
+  padding: 0;
   list-style: none;
-  background: rgba(0, 0, 0, 0.6);
 }
 .pdie {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 0.2em;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.1;
 }
-.pdie-type {
+.pdie-icon { width: 1.3em; height: 1.3em; flex: none; fill: var(--attack); }
+.pdie--block .pdie-icon { fill: var(--block); }
+.pdie--evade .pdie-icon { fill: var(--evade); }
+.mirror-suit .pdie-icon { width: 1em; height: 1em; }
+.pdie-range { font-size: 0.9em; letter-spacing: 0.02em; }
+
+/* 真ん中の絵 */
+.page-art {
+  position: absolute;
+  top: 1.6em;
+  left: 2.4em;
+  right: 1.2em;
+  bottom: 2.9em;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #1b0c08;
-  background: #ff8a4a;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  overflow: hidden;
+  border-radius: 0.3em;
+  background: color-mix(in srgb, var(--rank) 12%, #efe6d2);
 }
-.pdie--block .pdie-type { background: #5fb0ff; }
-.pdie--evade .pdie-type { background: #7fe0c8; }
-.pdie-range { font-weight: 700; letter-spacing: 0.05em; }
+.page-art-img { width: 100%; height: 100%; object-fit: cover; }
+.page-art-img.is-emblem {                       /* 絵がまだ無いときの、仮のエンブレム */
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.3);
+  opacity: 0.55;
+}
 
-/* 演出中：振っているダイスと、出た目 */
-.pdie.is-active { background: rgba(255, 255, 240, 0.15); }
+/* 下の技名 */
+.page-name {
+  position: absolute;
+  left: 0.8em;
+  right: 2.4em;
+  bottom: 0.8em;
+  overflow: hidden;
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: 0.05em;
+}
+
+/* 演出中：振っているマークを強調して、出た目を範囲の代わりに出す */
+.page:has(.pdie.is-active) .pdie:not(.is-active) { opacity: 0.35; }
+.pdie.is-active { transform: scale(1.12); transform-origin: left center; }
+.pdie[data-value] .pdie-range { display: none; }
 .pdie[data-value]::after {
   content: attr(data-value);
-  margin-left: auto;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fffff0;
+  font-size: 1.3em;
+  color: #1d1a20;
 }
-.pdie.is-won::after { color: var(--stagger); text-shadow: 0 0 6px var(--stagger); }
+.pdie.is-won::after { color: #b8860b; }
 
-/* ===== 真ん中：舞台 ===== */
+/* ===== 真ん中：舞台（背景は3D、ここは透明） ===== */
 .bt-stage {
   position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  min-height: 260px;
-  padding: 48px 8% 24px;
-  background:
-    linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.35) 56%, rgba(0, 0, 0, 0.6)),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 60px);
-  box-shadow: inset 0 0 0 1px var(--gold-soft);
+  min-height: 0;
 }
 
-/* 説明の札 */
 .bt-tip {
   position: absolute;
-  top: 10px;
+  top: 4px;
   left: 50%;
   z-index: 4;
   margin: 0;
@@ -294,38 +317,30 @@ body.battle-page {
   pointer-events: none;
   z-index: 3;
 }
-.arrow { fill: none; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 4px currentColor); }
-.arrow--player { stroke: var(--player-arrow); color: var(--player-arrow); }
-.arrow--enemy  { stroke: var(--enemy-arrow); color: var(--enemy-arrow); opacity: 0.85; }
+.arrow { fill: none; stroke-width: 3; stroke-linecap: round; }
+.arrow--player { stroke: var(--player-arrow); }
+.arrow--enemy  { stroke: var(--enemy-arrow); opacity: 0.85; }
 
-/* 二人 */
+/* 二人（足もとを、3Dの舞台の立ち位置に合わせる） */
 .figure {
-  position: relative;
+  position: absolute;
+  left: 20%;
+  top: 90%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
+  transform: translate(-50%, -100%);
 }
 .figure-dice { display: flex; gap: 10px; min-height: 64px; align-items: flex-start; }
 .figure-body { position: relative; display: grid; place-items: center; }
 .figure-icon {
-  position: relative;
-  z-index: 1;
-  width: 110px;
-  height: 110px;
+  width: clamp(70px, 13vh, 120px);
+  height: clamp(70px, 13vh, 120px);
   object-fit: contain;
-  filter: drop-shadow(0 0 10px var(--accent));
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.6));
 }
 .figure--enemy .figure-icon { transform: scaleX(-1); }
-.figure-base {
-  position: absolute;
-  bottom: -12px;
-  width: 120px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 60%, #000), transparent 70%);
-  box-shadow: 0 0 0 2px rgba(201, 162, 74, 0.5);
-}
 
 /* 速度ダイス（六角形） */
 .sdie-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -341,19 +356,25 @@ body.battle-page {
   background: linear-gradient(180deg, #c04ad6, #6c1d86);
   border: none;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  opacity: 0.6;                                  /* ページを置くと、はっきりする */
   cursor: pointer;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 .sdie--enemy { background: linear-gradient(180deg, #e05a4a, #7a1d16); }
-.sdie.is-set { filter: drop-shadow(0 0 6px #fffff0); }
-.sdie.is-selected { transform: scale(1.25); filter: brightness(1.3) drop-shadow(0 0 8px #6ec3ff); }
-.sdie.is-acting { transform: scale(1.3); filter: brightness(1.5); }
+.sdie.is-set { opacity: 1; }
+.sdie.is-selected { opacity: 1; transform: scale(1.25); background: linear-gradient(180deg, #e27cf2, #8a2aa6); }
+.sdie.is-acting { opacity: 1; transform: scale(1.3); }
 .sdie:not(:disabled):hover { transform: scale(1.18); }
 .sdie:disabled { cursor: default; }
 .sdie:focus-visible { outline: 2px solid #fffff0; outline-offset: 2px; }
-.sdie-page { min-height: 1.2em; font-size: 11px; opacity: 0.85; white-space: nowrap; }
+.sdie-page {
+  min-height: 1.2em;
+  font-size: 11px;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+}
 
-/* 浮かぶ数字 */
+/* 浮かぶ数字（黒い縁どりで、読みやすく） */
 .float {
   position: absolute;
   left: 50%;
@@ -363,7 +384,7 @@ body.battle-page {
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
-  text-shadow: 0 0 8px #000, 0 0 2px #000;
+  text-shadow: 0 0 3px #000, 0 2px 2px #000;
 }
 .roll { bottom: 150px; color: #fffff0; }
 .roll--block { color: #8fd3ff; }
@@ -382,11 +403,11 @@ body.battle-page {
   align-items: end;
   gap: 12px;
 }
-.bt-hand { position: relative; height: 230px; }
+.bt-hand { position: relative; height: calc(var(--page-h) + 8px); }
 .bt-hand .page {
   position: absolute;
   left: 50%;
-  bottom: 4px;
+  bottom: 0;
   z-index: var(--i);
   transform: translate(calc(-50% + var(--x, 0px)), var(--y, 0px)) rotate(var(--r, 0deg));
   transform-origin: 50% 100%;
@@ -397,7 +418,7 @@ body.battle-page {
 .bt-hand .page:not(:disabled):hover,
 .bt-hand .page:not(:disabled):focus-visible {
   z-index: 20;
-  transform: translate(calc(-50% + var(--x, 0px)), -24px) rotate(0deg) scale(1.08);
+  transform: translate(calc(-50% + var(--x, 0px)), -20px) scale(1.06);
 }
 .bt-hand .page:disabled { filter: brightness(0.4) saturate(0.5); cursor: default; }
 .page:focus-visible { outline: 2px solid #fffff0; outline-offset: 3px; }
@@ -407,7 +428,7 @@ body.battle-page {
 }
 
 .bt-go {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   padding: 14px 26px;
   font: inherit;
   font-size: 16px;
@@ -415,10 +436,9 @@ body.battle-page {
   color: #fffff0;
   background: linear-gradient(180deg, #3a2b12, #1a130a);
   border: 1px solid var(--gold);
-  box-shadow: 0 0 12px rgba(201, 162, 74, 0.35);
   cursor: pointer;
 }
-.bt-go:not(:disabled):hover { box-shadow: 0 0 20px rgba(201, 162, 74, 0.7); }
+.bt-go:not(:disabled):hover { background: linear-gradient(180deg, #54401c, #2a1f10); }
 .bt-go:disabled { opacity: 0.4; cursor: default; }
 .bt-go:focus-visible { outline: 2px solid #fffff0; outline-offset: 3px; }
 
@@ -433,7 +453,7 @@ body.battle-page {
   justify-content: center;
   gap: 12px;
   padding: 24px;
-  background: rgba(18, 15, 23, 0.92);
+  background: rgba(14, 11, 20, 0.9);
   text-align: center;
   animation: rise 0.6s ease both;
 }
@@ -456,6 +476,7 @@ body.battle-page {
 
 /* ===== スマホ ===== */
 @media (max-width: 760px) {
+  body.battle-page { --page-w: 84px; }
   .battle { padding: 64px 8px 8px; }
   .rival-row { gap: 16px; }
   .rival-icon { width: 130px; height: 130px; }
@@ -467,8 +488,7 @@ body.battle-page {
   }
   .panel--player { grid-area: player; }
   .panel--enemy { grid-area: enemy; }
-  .bt-pages { grid-area: pages; justify-content: center; min-height: 0; padding: 6px; }
-  .bt-pages:not(:has(.page)) { display: none; }
+  .bt-pages { grid-area: pages; justify-content: center; padding: 6px; }
   .panel { gap: 6px; }
   .panel-portrait { width: 44px; height: 44px; }
   .panel-icon { width: 36px; height: 36px; }
@@ -479,27 +499,23 @@ body.battle-page {
   .gauge-num { font-size: 11px; min-width: 2.4em; }
   .light { width: 9px; height: 9px; }
 
-  .page-slot { width: 104px; }
-  .page { width: 104px; }
-  .page-name { font-size: 11px; padding-left: 26px; }
-  .page-cost { width: 20px; height: 20px; font-size: 12px; }
-  .pdie { font-size: 10px; gap: 4px; }
-  .pdie-type { width: 15px; height: 15px; font-size: 9px; }
-  .pdie[data-value]::after { font-size: 12px; }
 
-  .bt-stage { min-height: 220px; padding: 44px 4% 18px; }
-  .bt-tip { font-size: 11px; padding: 4px 10px; }
-  .figure-icon { width: 70px; height: 70px; }
-  .figure-base { width: 80px; }
-  .figure-dice { gap: 4px; }
+  .bt-tip { top: auto; bottom: 0; font-size: 11px; padding: 4px 10px; }   /* スマホはダイスと重ならないよう、舞台の下に */
+  .figure-dice { gap: 4px; min-height: 52px; }
   .sdie { width: 30px; height: 34px; font-size: 14px; }
   .sdie-page { font-size: 9px; }
   .float { font-size: 22px; }
   .roll { bottom: 100px; }
 
-  .bt-bottom { grid-template-columns: 1fr; }
-  .bt-hand { height: 170px; }
-  .bt-go { justify-self: center; margin-bottom: 4px; padding: 10px 22px; }
+  .bt-bottom { grid-template-columns: 1fr; gap: 4px; }
+  .bt-go { justify-self: center; margin-bottom: 0; padding: 8px 22px; }
+}
+
+/* 横向きのスマホなど、高さが足りない画面はスクロールを許す */
+@media (max-height: 560px) {
+  body.battle-page { overflow-y: auto; }
+  .battle { height: auto; min-height: 100dvh; }
+  .battle.is-playing { grid-template-rows: auto 300px auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
