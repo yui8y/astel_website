@@ -104,7 +104,7 @@ function renderPage(cardId, parent, { tag = 'button', owner } = {}) {
   return el;
 }
 
-// ===== 左上・右上のパネル（体力・混乱抵抗・光・感情レベル） =====
+// ===== 左上・右上のパネル（肖像・名前・感情レベル・光） =====
 function createPanel(parent, fighter, side) {
   const box = make('section', `panel panel--${side}`, parent);
   box.style.setProperty('--accent', profiles[fighter.id].color);
@@ -116,19 +116,9 @@ function createPanel(parent, fighter, side) {
   make('span', 'panel-name', head, NAMES[fighter.id]);
   const emotion = make('span', 'panel-emotion', head);
 
-  const hpRow = make('div', 'gauge gauge--hp', body);
-  const hpFill = make('div', 'gauge-fill', make('div', 'gauge-bar', hpRow));
-  const hpNum = make('span', 'gauge-num', hpRow);
-  const stRow = make('div', 'gauge gauge--stagger', body);
-  const stFill = make('div', 'gauge-fill', make('div', 'gauge-bar', stRow));
-  const stNum = make('span', 'gauge-num', stRow);
   const light = make('div', 'panel-light', body);
 
-  function set({ hp, stagger, staggered }) {
-    hpFill.style.width = `${(hp / fighter.maxHp) * 100}%`;
-    hpNum.textContent = String(hp);
-    stFill.style.width = `${(stagger / fighter.maxStagger) * 100}%`;
-    stNum.textContent = staggered ? '混乱' : String(stagger);
+  function set({ staggered }) {
     box.classList.toggle('is-staggered', staggered);
   }
 
@@ -141,6 +131,110 @@ function createPanel(parent, fighter, side) {
   }
 
   return { box, set, update };
+}
+
+// ===== 足もとの輪：体力（赤・左）と混乱抵抗（黄・右） =====
+function createFootGauge(parent, fighter) {
+  const W = 160;
+  const H = 46;
+  const cx = W / 2;
+  const cy = H / 2;
+  const rx = W / 2 - 6;
+  const ry = H / 2 - 6;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'foot');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const arc = (className, d) => {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('class', className);
+    path.setAttribute('d', d);
+    path.setAttribute('pathLength', '100');   // 長さを 100 として扱う（％で伸び縮みさせやすい）
+    svg.appendChild(path);
+    return path;
+  };
+  // 輪全体（うっすら）、内側の小さな輪
+  arc('foot-ring', `M${cx - rx} ${cy}A${rx} ${ry} 0 1 0 ${cx + rx} ${cy}A${rx} ${ry} 0 1 0 ${cx - rx} ${cy}`);
+  arc('foot-core', `M${cx - 18} ${cy}A18 6 0 1 0 ${cx + 18} ${cy}A18 6 0 1 0 ${cx - 18} ${cy}`);
+  // 手前の半分：左端 → 真下 が体力、右端 → 真下 が混乱抵抗
+  const hpBack = arc('foot-back', `M${cx - rx} ${cy}A${rx} ${ry} 0 0 0 ${cx} ${cy + ry}`);
+  const stBack = arc('foot-back', `M${cx + rx} ${cy}A${rx} ${ry} 0 0 1 ${cx} ${cy + ry}`);
+  const hpArc = arc('foot-hp', hpBack.getAttribute('d'));
+  const stArc = arc('foot-stagger', stBack.getAttribute('d'));
+  parent.appendChild(svg);
+
+  const hpNum = make('span', 'foot-num foot-num--hp', parent);
+  const stNum = make('span', 'foot-num foot-num--stagger', parent);
+
+  function set({ hp, stagger, staggered }) {
+    hpArc.style.strokeDasharray = `${(hp / fighter.maxHp) * 100} 100`;
+    stArc.style.strokeDasharray = `${(stagger / fighter.maxStagger) * 100} 100`;
+    hpNum.textContent = String(hp);
+    stNum.textContent = staggered ? '混乱' : String(stagger);
+    parent.classList.toggle('is-staggered', staggered);
+  }
+  return { set };
+}
+
+// ===== マッチ中のページ表示（キャラの横に出る） =====
+function createClashCard(parent, cardId, side, owner) {
+  const card = CARDS[cardId];
+  const box = make('div', `clash-card clash-card--${side} page--${rank(card)}`, parent);
+
+  // 左上：いま振っているダイスの範囲と、出た目
+  const roll = make('div', 'cc-roll', box);
+  const range = make('span', 'cc-range', roll);
+  const hex = make('span', 'cc-hex', roll);
+  const value = make('span', 'cc-value', hex);
+
+  // 名前とダイスの並び、その下に絵
+  const main = make('div', 'cc-main', box);
+  const banner = make('div', 'cc-banner', main);
+  make('span', 'cc-name', banner, card.name);
+  const list = make('ul', 'cc-dice', banner);
+  const items = card.dice.map((d) => {
+    const li = make('li', `cc-die pdie--${d.type}`, list);
+    typeIcon(d.type, li, 'cc-die-icon');
+    return li;
+  });
+  const art = make('div', 'cc-art', main);
+  const img = make('img', card.art ? 'cc-art-img' : 'cc-art-img is-emblem', art);
+  img.src = card.art || ICONS[owner];
+  img.alt = '';
+
+  animate(box, [
+    { opacity: 0, transform: `translateX(${side === 'player' ? -30 : 30}px)` },
+    { opacity: 1, transform: 'none' },
+  ], { duration: 260 });
+
+  // 振る：数字をパラパラ回してから、出た目で止める
+  async function show(index, result, won) {
+    const die = card.dice[index];
+    items.forEach((li, k) => {
+      li.classList.toggle('is-active', k === index);
+      li.classList.toggle('is-used', k < index);
+    });
+    hex.className = `cc-hex pdie--${die.type}`;
+    range.textContent = `${die.min}~${die.max}`;
+    box.classList.remove('is-won', 'is-lost');
+    if (!reduceMotion) {
+      for (let i = 0; i < 6; i++) {
+        value.textContent = String(die.min + Math.floor(Math.random() * (die.max - die.min + 1)));
+        await wait(45);
+      }
+    }
+    value.textContent = String(result);
+    animate(hex, [{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 220 });
+    if (won === true) box.classList.add('is-won');
+    if (won === false) box.classList.add('is-lost');
+  }
+
+  function remove() {
+    animate(box, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).then(() => box.remove());
+    if (reduceMotion) box.remove();
+  }
+  return { show, remove };
 }
 
 // ===== 手札：扇形 =====
@@ -223,7 +317,8 @@ export function startBattleView(root, { spots } = {}) {
       const dice = make('div', 'figure-dice', fig);
       const body = make('div', 'figure-body', fig);
       makeIcon(f.id, body, 'figure-icon');
-      figures[side] = { fig, dice, body };
+      const foot = createFootGauge(fig, f);              // 輪は地面に残したいので、体（body）ではなく fig に付ける
+      figures[side] = { fig, dice, body, foot };
     }
 
     // 下：手札と、幕を進めるボタン
@@ -239,6 +334,8 @@ export function startBattleView(root, { spots } = {}) {
     function render() {
       playerPanel.update(battle.lightLeft('player'));
       enemyPanel.update(enemy.light);
+      figures.player.foot.set(player);
+      figures.enemy.foot.set(enemy);
       renderDice();
       renderHand();
       renderPreview();
@@ -376,7 +473,9 @@ export function startBattleView(root, { spots } = {}) {
       busy = true;
       render();
       const events = battle.resolve();
+      stage.classList.add('is-resolving');
       await play(events);
+      stage.classList.remove('is-resolving');
       if (battle.over) {
         showEnd(playerId, battle.over === 'player');
         return;
@@ -433,36 +532,24 @@ export function startBattleView(root, { spots } = {}) {
       ], { duration: 240 });
     }
 
-    function showPages(event) {
+    // マッチ中：それぞれのキャラの横に、ページを出す（上の真ん中は空ける）
+    function showClashCards(event) {
       pageSlots.player.replaceChildren();
       pageSlots.enemy.replaceChildren();
-      const els = {};
+      const cards = {};
       for (const key of ['a', 'b']) {
         const { side, cardId } = event[key];
         if (!cardId) continue;
         const f = side === 'player' ? player : enemy;
-        els[key] = renderPage(cardId, pageSlots[side], { tag: 'div', owner: f.id });
-        animate(els[key], [
-          { opacity: 0, transform: `translateY(-30px) rotate(${side === 'player' ? -6 : 6}deg)` },
-          { opacity: 1, transform: 'none' },
-        ], { duration: 300 });
+        cards[key] = createClashCard(figures[side].fig, cardId, side, f.id);
       }
-      return els;
-    }
-
-    function markDie(pageEl, index, value, won) {
-      if (!pageEl) return;
-      pageEl.querySelectorAll('.pdie').forEach((li, k) => li.classList.toggle('is-active', k === index));
-      const li = pageEl.querySelectorAll('.pdie')[index];
-      if (!li) return;
-      li.dataset.value = value;
-      li.classList.toggle('is-won', !!won);
+      return cards;
     }
 
     async function play(events) {
       for (const event of events) {
         if (event.kind === 'clash' || event.kind === 'onesided') {
-          const els = showPages(event);
+          const cards = showClashCards(event);
           // 舞台のダイスを光らせる
           stage.querySelectorAll('.sdie').forEach((d) => d.classList.remove('is-acting'));
           for (const key of ['a', 'b']) {
@@ -473,15 +560,12 @@ export function startBattleView(root, { spots } = {}) {
           await wait(500);
 
           for (const step of event.steps) {
-            if (step.a) {
-              markDie(els.a, step.a.index, step.a.value, step.winner === 'a');
-              floatText(event.a.side, String(step.a.value), `roll roll--${step.a.type}`);
-            }
-            if (step.b) {
-              markDie(els.b, step.b.index, step.b.value, step.winner === 'b');
-              floatText(event.b.side, String(step.b.value), `roll roll--${step.b.type}`);
-            }
-            await wait(450);
+            const result = (key) => (step.winner ? step.winner === key : null);
+            await Promise.all([
+              step.a && cards.a?.show(step.a.index, step.a.value, result('a')),
+              step.b && cards.b?.show(step.b.index, step.b.value, result('b')),
+            ]);
+            await wait(380);
 
             // 動き：勝った方（または一方攻撃）が踏み込む
             const actor = step.winner === 'a' || (!step.b && step.a) ? event.a.side
@@ -497,8 +581,10 @@ export function startBattleView(root, { spots } = {}) {
               if (hit.stagger) floatText(hit.who, `-${hit.stagger}`, 'dmg dmg--stagger');
             }
             if (step.recover) floatText(step.recover.who, `+${step.recover.value}`, 'dmg dmg--recover');
-            panels.player.set(step.after.player);
-            panels.enemy.set(step.after.enemy);
+            for (const side of ['player', 'enemy']) {
+              figures[side].foot.set(step.after[side]);
+              panels[side].set(step.after[side]);
+            }
             if (step.broke) {
               floatText(step.broke, '混乱', 'broke');
               tip.textContent = `${NAMES[(step.broke === 'player' ? player : enemy).id]}が混乱した！`;
@@ -506,6 +592,8 @@ export function startBattleView(root, { spots } = {}) {
             await wait(520);
           }
           await wait(250);
+          cards.a?.remove();
+          cards.b?.remove();
         } else if (event.kind === 'recover') {
           tip.textContent = `${NAMES[(event.side === 'player' ? player : enemy).id]}が混乱から立ち直った`;
           await wait(900);

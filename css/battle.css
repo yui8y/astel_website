@@ -116,22 +116,6 @@ canvas.battle-bg {
 .panel-name { font-size: 18px; letter-spacing: 0.15em; }
 .panel-emotion { font-size: 12px; color: #ff8ad8; }
 
-.gauge { display: flex; align-items: center; gap: 8px; }
-.panel--enemy .gauge { flex-direction: row-reverse; }
-.gauge-bar {
-  flex: 1;
-  height: 8px;
-  background: rgba(0, 0, 0, 0.6);
-  box-shadow: inset 0 0 0 1px var(--gold-soft);
-}
-.panel--enemy .gauge-bar { transform: scaleX(-1); }
-.gauge-fill { height: 100%; transition: width 0.5s ease; }
-.gauge--hp .gauge-fill { background: linear-gradient(90deg, #8e1f1a, var(--hp)); }
-.gauge--stagger .gauge-fill { background: linear-gradient(90deg, #9a7412, var(--stagger)); }
-.gauge-num { min-width: 2.6em; font-size: 14px; font-weight: 700; }
-.gauge--hp .gauge-num { color: #ff7a70; }
-.gauge--stagger .gauge-num { color: var(--stagger); }
-
 .panel-light { display: flex; gap: 4px; }
 .panel--enemy .panel-light { justify-content: flex-end; }
 .light { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--gold); }
@@ -342,6 +326,134 @@ canvas.battle-bg {
 }
 .figure--enemy .figure-icon { transform: scaleX(-1); }
 
+/* 足もとの輪：体力（赤・左）と混乱抵抗（黄・右） */
+.figure { --foot-w: clamp(120px, 20vh, 180px); }
+.figure-body { z-index: 1; }
+.foot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--foot-w) * -0.14);
+  width: var(--foot-w);
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+}
+.foot-ring { fill: none; stroke: rgba(255, 255, 240, 0.25); stroke-width: 1.5; }
+.foot-core { fill: rgba(0, 0, 0, 0.35); stroke: rgba(255, 255, 240, 0.3); stroke-width: 1; }
+.foot-back { fill: none; stroke: rgba(0, 0, 0, 0.6); stroke-width: 7; }
+.foot-hp, .foot-stagger {
+  fill: none;
+  stroke-width: 7;
+  transition: stroke-dasharray 0.5s ease;
+}
+.foot-hp { stroke: var(--hp); }
+.foot-stagger { stroke: var(--stagger); }
+.foot-num {
+  position: absolute;
+  bottom: calc(var(--foot-w) * -0.12);
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  pointer-events: none;
+}
+.foot-num--hp { right: calc(50% + var(--foot-w) / 2 + 4px); color: #ff7a70; }
+.foot-num--stagger { left: calc(50% + var(--foot-w) / 2 + 4px); color: var(--stagger); }
+.figure.is-staggered .figure-icon { filter: grayscale(1) brightness(0.55); }
+
+/* マッチ中のページ（キャラの横に出る） */
+.clash-card {
+  position: absolute;
+  bottom: calc(100% + 4px);                     /* 速度ダイスの、さらに上 */
+  z-index: 6;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.4em;
+  width: 19em;
+  font-size: clamp(10px, 1.7vh, 15px);
+  pointer-events: none;
+}
+.clash-card--player { left: 0; }
+.clash-card--enemy { right: 0; }
+
+/* マッチ中は、狙いの矢印と、上の真ん中の空き枠を隠す */
+.bt-stage.is-resolving .bt-arrows { opacity: 0; }
+.bt-pages:not(:has(.page)) { visibility: hidden; }
+
+.cc-roll { display: flex; flex-direction: column; align-items: center; gap: 0.1em; }
+.cc-range {
+  min-height: 1.3em;
+  font-size: 1.2em;
+  font-weight: 700;
+  color: #ff7a70;
+  text-shadow: 0 1px 2px #000;
+}
+.cc-hex {
+  display: grid;
+  place-items: center;
+  width: 3.6em;
+  height: 4em;
+  background: linear-gradient(180deg, #b8322a, #4e100c);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.cc-hex.pdie--block { background: linear-gradient(180deg, #3a7fd0, #0f2d5a); }
+.cc-hex.pdie--evade { background: linear-gradient(180deg, #2fa88a, #0d3f33); }
+.cc-value {
+  font-size: 2em;
+  font-weight: 700;
+  color: #fffff0;
+  text-shadow: 0 2px 2px #000;
+}
+.clash-card.is-won .cc-value { color: var(--stagger); }
+.clash-card.is-lost .cc-hex { filter: grayscale(0.8) brightness(0.6); }
+
+.cc-main { display: flex; flex-direction: column; gap: 0.3em; min-width: 0; }
+.cc-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.35em 1em 0.35em 0.8em;
+  background: linear-gradient(90deg, rgba(10, 8, 14, 0.95), rgba(10, 8, 14, 0.8) 75%, rgba(10, 8, 14, 0));
+  border-top: 0.12em solid var(--rank, #5d8f5f);
+  clip-path: polygon(0 0, 100% 0, 95% 100%, 1% 100%);
+}
+.cc-name {
+  overflow: hidden;
+  font-size: 1.3em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cc-dice { display: flex; gap: 0.25em; margin: 0; padding: 0; list-style: none; flex: none; }
+.cc-die {
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.9em;
+  background: #c8432b;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.cc-die.pdie--block { background: #2f6bb8; }
+.cc-die.pdie--evade { background: #23907a; }
+.cc-die.is-active { transform: scale(1.25); }
+.cc-die.is-used { opacity: 0.35; }
+.cc-die-icon { width: 1.1em; height: 1.1em; fill: #fffff0; }
+
+.cc-art {
+  display: grid;
+  place-items: center;
+  height: 7em;
+  margin-left: 0.8em;
+  overflow: hidden;
+  background: #e9e1cf;
+  border: 0.25em solid #0c0b0f;
+  box-shadow: 0 0.3em 0.8em rgba(0, 0, 0, 0.6);
+}
+.cc-art-img { width: 100%; height: 100%; object-fit: cover; }
+.cc-art-img.is-emblem { width: 60%; height: 85%; object-fit: contain; filter: grayscale(1) brightness(0.3); opacity: 0.55; }
+
 /* 速度ダイス（六角形） */
 .sdie-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .sdie {
@@ -496,7 +608,6 @@ canvas.battle-bg {
   .panel--enemy .panel-head { align-items: flex-end; }
   .panel-name { font-size: 13px; letter-spacing: 0.05em; white-space: nowrap; }
   .panel-emotion { font-size: 10px; white-space: nowrap; }
-  .gauge-num { font-size: 11px; min-width: 2.4em; }
   .light { width: 9px; height: 9px; }
 
 
@@ -505,6 +616,14 @@ canvas.battle-bg {
   .sdie { width: 30px; height: 34px; font-size: 14px; }
   .sdie-page { font-size: 9px; }
   .float { font-size: 22px; }
+  .figure { --foot-w: 104px; }
+  .foot-num { font-size: 12px; bottom: calc(var(--foot-w) * -0.36); }   /* 画面の端で切れないよう、輪の下に */
+  .foot-num--hp { right: calc(50% + 6px); }
+  .foot-num--stagger { left: calc(50% + 6px); }
+  .clash-card { width: 15em; font-size: 9px; }
+  .clash-card--player { left: -10px; }
+  .clash-card--enemy { right: -10px; }
+  .cc-art { height: 5em; }
   .roll { bottom: 100px; }
 
   .bt-bottom { grid-template-columns: 1fr; gap: 4px; }
@@ -519,6 +638,6 @@ canvas.battle-bg {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gauge-fill, .rival-icon, .sdie, .bt-hand .page { transition: none; }
+  .foot-hp, .foot-stagger, .rival-icon, .sdie, .bt-hand .page { transition: none; }
   .battle-title, .rival, .bt-hand .page, .battle-end { animation: none; }
 }
