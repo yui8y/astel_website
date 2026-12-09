@@ -1,0 +1,240 @@
+/* ===== 手合わせ ===== */
+body.battle-page {
+  margin: 0;
+  min-height: 100dvh;
+  overflow-y: auto;          /* style.css の overflow: hidden を、このページだけ解除 */
+  color: #fffff0;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(83, 82, 122, 0.6), transparent 70%),
+    #1b1a2c;
+  font-family: 'Zen Old Mincho', serif;
+}
+
+/* 暗いページなので、メニューもアイボリーに */
+.battle-page .site-nav {
+  --nav-color: #fffff0;
+  --nav-glow: rgba(0, 0, 0, 0.6);
+}
+
+.battle {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 88px 16px 32px;
+  box-sizing: border-box;
+}
+
+/* ---- キャラクター選び ---- */
+.battle-select {
+  text-align: center;
+  padding-top: 10vh;
+}
+.battle-title {
+  margin: 0 0 8px;
+  font-size: 32px;
+  letter-spacing: 0.4em;
+}
+.battle-lead { margin: 0 0 32px; opacity: 0.8; }
+.select-row {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+.select-button {
+  min-width: 160px;
+  padding: 14px 24px;
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  color: #fffff0;
+  background: var(--accent, #353452);
+  border: 1px solid rgba(255, 255, 240, 0.35);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.select-button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
+.select-button:focus-visible { outline: 2px solid #fffff0; outline-offset: 4px; }
+
+/* ---- 体力・精神力 ---- */
+.status {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "name bar hp"
+    "name sanity light";
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 16px;
+  background: rgba(0, 0, 0, 0.35);
+  border-left: 4px solid var(--accent);
+}
+.status-name { grid-area: name; font-size: 18px; letter-spacing: 0.15em; }
+.status-bar { grid-area: bar; height: 8px; background: rgba(255, 255, 255, 0.15); }
+.status-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b8342f, #e0574a);
+  transition: width 0.5s ease;
+}
+.status-hp { grid-area: hp; font-size: 14px; }
+.status-sanity { grid-area: sanity; font-size: 13px; color: #8fd3ff; }
+.status-light { grid-area: light; font-size: 14px; color: #ffd86b; letter-spacing: 0.1em; }
+
+/* ---- 場 ---- */
+.battle-field {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  min-height: 220px;
+}
+.slot { display: flex; justify-content: center; }
+.slot--player { order: 1; }            /* 並び：自分のカード・メッセージ・相手のカード */
+.battle-message { order: 2; }
+.slot--enemy { order: 3; }
+.battle-message {
+  margin: 0;
+  min-width: 9em;
+  text-align: center;
+  font-size: 18px;
+  letter-spacing: 0.1em;
+}
+
+/* ---- 手札 ---- */
+.battle-hand {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ===== カード ===== */
+.card {
+  --rank: #8fa58a;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 128px;
+  aspect-ratio: 5 / 7;
+  padding: 30px 10px 10px;
+  box-sizing: border-box;
+  font: inherit;
+  color: #fffff0;
+  text-align: left;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 40%),
+    #24222f;
+  border: 3px solid var(--rank);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.card--hardcover { --rank: #5b8fc7; }
+.card--limited   { --rank: #a46cd1; }
+
+.card:not(:disabled):hover {
+  transform: translateY(-8px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 14px var(--rank);
+}
+.card:disabled { cursor: default; }
+.battle-hand .card:disabled { opacity: 0.4; }
+.card:focus-visible { outline: 2px solid #fffff0; outline-offset: 3px; }
+
+/* 左上のコスト（光） */
+.card-cost {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #2a2000;
+  background: radial-gradient(circle, #fff3b0, #ffd04a 70%);
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(255, 210, 80, 0.8);
+}
+
+.card-type {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 1px 6px;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--rank);
+}
+.card--block .card-type, .card--evade .card-type { color: #8fd3ff; }
+
+.card-name {
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* 威力：基礎値 ＋ コイン */
+.card-power {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 240, 0.25);
+}
+.card-base { font-size: 18px; font-weight: 700; }
+.card-coins { display: flex; gap: 3px; }
+.card-coin-power { font-size: 12px; opacity: 0.8; }
+
+/* コイン：まだ弾いてない → 表（金色） → 裏（くすむ） */
+.coin {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #d8c27a;
+  border-radius: 50%;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.coin.is-heads { background: #ffd04a; box-shadow: 0 0 6px #ffd04a; transform: rotateY(360deg); }
+.coin.is-tails { background: #4a4655; border-color: #6a6575; transform: rotateY(360deg); }
+
+/* 場に出したカード */
+.card.is-played { cursor: default; }
+.card.is-winner { box-shadow: 0 0 18px var(--rank), 0 0 0 2px #fffff0; }
+
+/* ---- 結果 ---- */
+.battle-end {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: rgba(27, 26, 44, 0.9);
+  text-align: center;
+}
+.end-result { margin: 0 0 16px; font-size: 32px; letter-spacing: 0.5em; }
+.end-line { margin: 0; line-height: 1.8; }
+.end-speaker { display: block; font-size: 13px; opacity: 0.7; }
+.battle-end .select-button { margin-top: 24px; }
+
+/* ---- スマホ ---- */
+@media (max-width: 560px) {
+  .battle { padding-top: 80px; }
+  .card { width: 96px; padding: 24px 7px 7px; }
+  .card-name { font-size: 12px; }
+  .card-base { font-size: 15px; }
+  .card-coin-power { display: none; }
+  .battle-field { gap: 8px; min-height: 170px; }
+  .battle-message { min-width: 5em; font-size: 15px; }
+  .status { grid-template-columns: auto 1fr; grid-template-areas: "name hp" "bar bar" "sanity light"; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .coin, .status-fill, .select-button { transition: none; }
+}
