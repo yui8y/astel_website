@@ -2,36 +2,27 @@ import * as THREE from 'three';
 import { Timer } from 'three/addons/misc/Timer.js';
 import { createRenderer, createCamera, handleResize } from '../renderer.js';
 
-// ===== 手合わせの背景：星の海に浮かぶ、ローポリの舞台 =====
+// ===== 手合わせの背景：バスの車内（ローポリ） =====
+// 横から見た車内。奥の壁に窓と座席、天井につり革。二人は手前の床に立つ。
 
-// 頂点を少しだけずらして、ゴツゴツした岩っぽくする
-function roughen(geometry, amount, seed = 1) {
-  const pos = geometry.attributes.position;
-  let s = seed;
-  const rand = () => {                           // 毎回同じ形になる乱数
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647 - 0.5;
-  };
-  const seen = new Map();                        // 同じ場所の頂点は、同じだけずらす（すき間を作らない）
-  for (let i = 0; i < pos.count; i++) {
-    const key = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
-    if (!seen.has(key)) seen.set(key, [rand() * amount, rand() * amount, rand() * amount]);
-    const [dx, dy, dz] = seen.get(key);
-    pos.setXYZ(i, pos.getX(i) + dx, pos.getY(i) + dy, pos.getZ(i) + dz);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
+const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, ...extra });
+
+const WALL_Z = -2.6;          // 奥の壁の位置
+const LEN = 22;               // 車内の長さ（左右）
+const HEIGHT = 4.2;           // 天井の高さ
+const SPOTS = { player: new THREE.Vector3(-3.4, 0, 1.4), enemy: new THREE.Vector3(3.4, 0, 1.4) };
+
+function box(w, h, d, material, x, y, z, parent) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  return mesh;
 }
-
-const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9, ...extra });
-
-const TOP = 0.4;                                  // 舞台の上面の高さ
-const SPOTS = { player: new THREE.Vector3(-3.4, TOP, 0.9), enemy: new THREE.Vector3(3.4, TOP, 0.9) };
 
 export function createBattleStage() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0e0b14);
-  scene.fog = new THREE.Fog(0x0e0b14, 12, 30);
+  scene.background = new THREE.Color(0x07060a);
+  scene.fog = new THREE.Fog(0x07060a, 11, 24);
 
   const camera = createCamera();
   camera.fov = 40;
@@ -39,84 +30,113 @@ export function createBattleStage() {
   renderer.domElement.classList.add('battle-bg');
   handleResize(renderer, camera);
 
-  // 光
-  scene.add(new THREE.AmbientLight(0x4a4060, 0.9));
-  scene.add(new THREE.HemisphereLight(0x9aa0d0, 0x1a1422, 0.6));
-  const sun = new THREE.DirectionalLight(0xffe2b0, 1.4);
-  sun.position.set(-4, 8, 5);
-  scene.add(sun);
+  // ---- 色 ----
+  const wood = flat(0x3a2b2c);          // 壁の板
+  const woodDark = flat(0x241a1c);      // 柱・縁
+  const floorMat = flat(0x2b2420);
+  const metal = flat(0x1b2226, { roughness: 0.5, metalness: 0.5 });
+  const seatMat = flat(0x2c2e33);
+  const glass = new THREE.MeshBasicMaterial({ color: 0x7a8f9e, fog: true });   // 外の光（自分で光る）
+  const glow = new THREE.MeshBasicMaterial({ color: 0xcfe6ee });                // ドアの光る線
 
-  // ---- 舞台（八角形の台＋金の縁＋下の岩） ----
-  const stage = new THREE.Group();
-  const top = new THREE.Mesh(roughen(new THREE.CylinderGeometry(5.6, 5.0, 0.8, 8, 1), 0.08, 3), flat(0x3b3548));
-  top.rotation.y = Math.PI / 8;
-  stage.add(top);
+  const bus = new THREE.Group();
+  scene.add(bus);
 
-  const inlay = new THREE.Mesh(new THREE.CylinderGeometry(4.9, 4.9, 0.05, 8), flat(0x2a2535));
-  inlay.position.y = TOP + 0.01;
-  inlay.rotation.y = Math.PI / 8;
-  stage.add(inlay);
+  // ---- 床（板を少しずつ色違いで並べる） ----
+  for (let i = 0; i < 14; i++) {
+    const shade = i % 2 ? 0x342820 : 0x2e231c;          // 木の床（1枚おきに少し明るく）
+    box(LEN, 0.1, 0.5, flat(shade), 0, -0.05, WALL_Z + 0.25 + i * 0.5, bus);
+  }
 
-  const rim = new THREE.Mesh(new THREE.RingGeometry(4.95, 5.1, 8), flat(0xc9a24a, { side: THREE.DoubleSide, roughness: 0.5, metalness: 0.4 }));
-  rim.rotation.set(-Math.PI / 2, 0, Math.PI / 8);
-  rim.position.y = TOP + 0.04;
-  stage.add(rim);
+  // ---- 奥の壁 ----
+  box(LEN, HEIGHT, 0.2, wood, 0, HEIGHT / 2, WALL_Z - 0.1, bus);
+  // 縦の板の継ぎ目
+  for (let x = -LEN / 2; x <= LEN / 2; x += 0.9) box(0.05, HEIGHT, 0.06, woodDark, x, HEIGHT / 2, WALL_Z + 0.02, bus);
+  // 腰の高さの横木
+  box(LEN, 0.12, 0.25, woodDark, 0, 1.25, WALL_Z + 0.1, bus);
+  box(LEN, 0.1, 0.2, woodDark, 0, 3.05, WALL_Z + 0.08, bus);
 
-  const rock = new THREE.Mesh(roughen(new THREE.ConeGeometry(5.0, 4.2, 8, 3), 0.45, 7), flat(0x2b2634));
-  rock.rotation.set(Math.PI, Math.PI / 8, 0);
-  rock.position.y = -2.5;
-  stage.add(rock);
+  // ---- 窓（縦長のガラスを3枚ずつ） ----
+  const windowXs = [-6.6, -2.2, 2.2, 6.6];
+  for (const wx of windowXs) {
+    box(2.6, 1.75, 0.1, woodDark, wx, 2.15, WALL_Z + 0.04, bus);                // 窓枠
+    for (const dx of [-0.8, 0, 0.8]) {
+      box(0.62, 1.55, 0.05, glass, wx + dx, 2.15, WALL_Z + 0.1, bus);           // ガラス
+    }
+    box(2.7, 0.1, 0.3, woodDark, wx, 1.3, WALL_Z + 0.18, bus);                  // 窓の下の台
+  }
 
-  // 立ち位置の、うっすらした円
+  // ---- 座席（窓の下に、背もたれ付きの席） ----
+  for (const sx of [-4.4, 0, 4.4, 8.6, -8.6]) {
+    const seat = new THREE.Group();
+    box(1.3, 0.14, 0.95, seatMat, 0, 0.62, 0, seat);                             // 座面
+    box(0.16, 1.2, 0.95, seatMat, 0.62, 1.2, 0, seat);                           // 背もたれ
+    box(0.06, 0.6, 0.06, metal, -0.55, 0.3, 0.4, seat);                          // 脚
+    box(0.06, 0.6, 0.06, metal, -0.55, 0.3, -0.4, seat);
+    box(1.3, 0.5, 0.9, woodDark, 0, 0.27, -0.02, seat);                          // 下の箱
+    seat.position.set(sx, 0, WALL_Z + 0.65);
+    bus.add(seat);
+  }
+
+  // ---- 左のドア（光る線が2本） ----
+  const doorX = -10.3;
+  box(1.8, 3.0, 0.12, woodDark, doorX, 1.5, WALL_Z + 0.06, bus);
+  for (const dx of [-0.35, 0.35]) box(0.07, 2.3, 0.05, glow, doorX + dx, 1.5, WALL_Z + 0.14, bus);
+
+  // ---- 天井と梁 ----
+  box(LEN, 0.15, 4, woodDark, 0, HEIGHT, WALL_Z + 2, bus);
+  for (let x = -LEN / 2; x <= LEN / 2; x += 3.2) box(0.2, 0.25, 4, flat(0x1a1315), x, HEIGHT - 0.15, WALL_Z + 2, bus);
+
+  // ---- つり革（三角の輪が、手すりからぶら下がる） ----
+  const railZ = WALL_Z + 0.9;
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, LEN, 6), metal);
+  rail.rotation.z = Math.PI / 2;
+  rail.position.set(0, 3.55, railZ);
+  bus.add(rail);
+  const straps = [];
+  for (let x = -9; x <= 9; x += 1.5) {
+    const strap = new THREE.Group();
+    box(0.04, 0.5, 0.03, metal, 0, -0.25, 0, strap);                               // ベルト
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 4, 3), metal);  // 3角形の輪
+    ring.position.y = -0.62;
+    ring.rotation.z = Math.PI / 2;
+    strap.add(ring);
+    strap.position.set(x, 3.55, railZ);
+    strap.userData.phase = x;
+    bus.add(strap);
+    straps.push(strap);
+  }
+
+  // ---- 手すりの柱 ----
+  for (const px of [6.6, -6.6]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, HEIGHT, 6), metal);
+    pole.position.set(px, HEIGHT / 2, WALL_Z + 1.7);
+    bus.add(pole);
+  }
+
+  // ---- 立ち位置の、うっすらした輪 ----
   for (const spot of Object.values(SPOTS)) {
-    const mark = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.8, 8), flat(0xc9a24a, { side: THREE.DoubleSide, transparent: true, opacity: 0.5 }));
+    const mark = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.82, 8), flat(0xc9a24a, { side: THREE.DoubleSide, transparent: true, opacity: 0.35 }));
     mark.rotation.x = -Math.PI / 2;
-    mark.position.set(spot.x, TOP + 0.05, spot.z);
-    stage.add(mark);
-  }
-  scene.add(stage);
-
-  // ---- 奥の結晶 ----
-  const crystals = new THREE.Group();
-  [[-6.5, 2.2, -5, 2.6], [-4, 1.4, -7, 1.8], [5.5, 2.6, -6, 3.0], [8, 1.2, -4, 1.6], [1.5, 1.8, -9, 2.2]].forEach(([x, y, z, h], i) => {
-    const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), flat(i % 2 ? 0x56508a : 0x3f5b7a, { roughness: 0.4 }));
-    c.scale.set(1, h, 1);
-    c.position.set(x, y, z);
-    c.rotation.y = i;
-    crystals.add(c);
-  });
-  scene.add(crystals);
-
-  // ---- 浮かぶ小岩（カメラの手前には来ないよう、舞台の奥側だけを回る） ----
-  const backZ = (angle, radius) => -2 - Math.abs(Math.sin(angle)) * radius * 0.6;
-  const pebbles = [];
-  for (let i = 0; i < 10; i++) {
-    const p = new THREE.Mesh(roughen(new THREE.DodecahedronGeometry(0.25 + (i % 3) * 0.12, 0), 0.08, i + 11), flat(0x342e40));
-    const angle = (i / 10) * Math.PI * 2;
-    const radius = 6.5 + (i % 4) * 0.8;
-    p.userData = { angle, radius, height: -0.5 + (i % 5) * 0.7, speed: 0.04 + (i % 3) * 0.02 };
-    p.position.set(Math.cos(angle) * radius, p.userData.height, backZ(angle, radius));
-    scene.add(p);
-    pebbles.push(p);
+    mark.position.set(spot.x, 0.02, spot.z);
+    bus.add(mark);
   }
 
-  // ---- 星 ----
-  const starGeo = new THREE.BufferGeometry();
-  const starPos = [];
-  for (let i = 0; i < 500; i++) {
-    const r = 40 + Math.random() * 20;
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.random() * Math.PI * 0.6;
-    starPos.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi) - 6, -Math.abs(r * Math.sin(phi) * Math.sin(theta)));
-  }
-  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfffff0, size: 0.18, sizeAttenuation: true, fog: false })));
+  // ---- 光：暗い車内に、窓から青白い光 ----
+  scene.add(new THREE.AmbientLight(0x3a3040, 1.0));
+  scene.add(new THREE.HemisphereLight(0x8090a8, 0x140e10, 0.5));
+  const windowLight = new THREE.DirectionalLight(0xb8d0e0, 1.1);
+  windowLight.position.set(1, 4, -6);           // 窓の外（奥）から差し込む
+  scene.add(windowLight);
+  const front = new THREE.DirectionalLight(0xffe0c0, 0.5);
+  front.position.set(-3, 5, 8);
+  scene.add(front);
 
-  // ---- カメラ：縦長の画面では、少し引く ----
-  const look = new THREE.Vector3(0, 1.4, 0);
+  // ---- カメラ：横から車内を見る。縦長の画面では少し引く ----
+  const look = new THREE.Vector3(0, 1.5, 0);
   function placeCamera() {
     const pull = camera.aspect < 1 ? 1 + (1 - camera.aspect) * 0.9 : 1;
-    camera.position.set(0, 3.4 * pull, 11 * pull);
+    camera.position.set(0, 2.2 * pull, 10.5 * pull);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
   }
@@ -136,7 +156,7 @@ export function createBattleStage() {
     return result;
   }
 
-  // ---- 動き：ゆっくり揺れる ----
+  // ---- 動き：走るバスみたいに、つり革と車体がわずかに揺れる ----
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timer = new Timer();
   let t = 0;
@@ -145,15 +165,9 @@ export function createBattleStage() {
     const delta = Math.min(timer.getDelta(), 1 / 30);
     if (!reduceMotion) {
       t += delta;
-      crystals.children.forEach((c, i) => { c.rotation.y += delta * (0.2 + i * 0.05); });
-      pebbles.forEach((p) => {
-        const d = p.userData;
-        d.angle += delta * d.speed;
-        p.position.set(Math.cos(d.angle) * d.radius, d.height + Math.sin(t + d.angle * 3) * 0.15, backZ(d.angle, d.radius));
-        p.rotation.x += delta * 0.3;
-      });
-      camera.position.x = Math.sin(t * 0.25) * 0.15;
-      camera.lookAt(look);
+      straps.forEach((s) => { s.rotation.x = Math.sin(t * 1.6 + s.userData.phase * 0.3) * 0.08; });
+      bus.position.y = Math.sin(t * 7) * 0.008;                 // ガタンゴトン
+      glass.color.setHSL(0.56, 0.18, 0.52 + Math.sin(t * 0.8) * 0.04);   // 外の光が、ゆっくり明暗
     }
     renderer.render(scene, camera);
   });
