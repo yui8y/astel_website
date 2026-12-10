@@ -6,6 +6,27 @@ const NAMES = { astel: 'アステル', outis: 'ウーティス' };
 const ICONS = { astel: 'images/Astel_Icon_1.png', outis: 'images/Outis_Icon_1.png' };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+// 戦うときの絵（無いキャラはエンブレムのまま）。faces：絵が向いている方向
+const OUTIS = 'images/Outis_battle/LCB_Sinner_Outis';
+const SPRITES = {
+  outis: {
+    faces: 'right',
+    idle:   `${OUTIS}_Idle_Animation.gif`,   // ふだん
+    move:   `${OUTIS}_Moving_Sprite.png`,    // 近づく
+    attack: `${OUTIS}_Moving_Sprite.png`,    // 攻撃（攻撃の絵が届いたら差し替え）
+    guard:  `${OUTIS}_Guard_Sprite.png`,     // 防御
+    evade:  `${OUTIS}_Evade_Sprite.png`,     // 回避
+    hurt:   `${OUTIS}_Hurt_Sprite.png`,      // 被弾
+  },
+};
+
+// 絵を先に読み込んでおく（切り替えた瞬間に、一瞬消えないように）
+for (const sprite of Object.values(SPRITES)) {
+  for (const [key, src] of Object.entries(sprite)) {
+    if (key !== 'faces') new Image().src = src;
+  }
+}
+
 // 勝負のあとのひとこと
 const ENDINGS = {
   astel: {
@@ -316,9 +337,16 @@ export function startBattleView(root, { spots } = {}) {
       fig.style.setProperty('--accent', profiles[f.id].color);
       const dice = make('div', 'figure-dice', fig);
       const body = make('div', 'figure-body', fig);
-      makeIcon(f.id, body, 'figure-icon');
-      const foot = createFootGauge(fig, f);              // 輪は地面に残したいので、体（body）ではなく fig に付ける
-      figures[side] = { fig, dice, body, foot };
+      const sprite = SPRITES[f.id];
+      const img = makeIcon(f.id, body, sprite ? 'figure-sprite' : 'figure-icon');
+      if (sprite) {
+        img.src = sprite.idle;
+        // 絵の向きと、立つ側が逆なら反転（左向きの絵を、左側に立たせるとき）
+        const facesAway = (side === 'player') === (sprite.faces === 'left');
+        img.classList.toggle('is-flipped', facesAway);
+      }
+      const foot = createFootGauge(fig, f);
+      figures[side] = { fig, dice, body, foot, img, sprite, dx: 0 };
     }
 
     // 下：手札と、幕を進めるボタン
@@ -506,6 +534,20 @@ export function startBattleView(root, { spots } = {}) {
       if (reduceMotion) setTimeout(() => pop.remove(), 900);
     }
 
+    // 絵を切り替える（絵が無いキャラは何もしない）
+    function pose(side, name) {
+      const { img, sprite } = figures[side];
+      if (sprite?.[name]) img.src = sprite[name];
+    }
+    const poseFor = (type) => (type === 'block' ? 'guard' : type === 'evade' ? 'evade' : 'attack');
+
+    // 立ち位置から、横にどれだけ動くか（輪やダイスも一緒に動く）
+    function moveTo(side, dx) {
+      figures[side].dx = dx;
+      figures[side].fig.style.setProperty('--dx', `${dx}px`);
+    }
+    const dirOf = (side) => (side === 'player' ? 1 : -1);   // 相手のいる方向
+
     function lunge(side, power = 1) {
       const dir = side === 'player' ? 1 : -1;
       const reach = stage.clientWidth < 520 ? 0.5 : 1;
@@ -532,7 +574,7 @@ export function startBattleView(root, { spots } = {}) {
       ], { duration: 240 });
     }
 
-    // マッチ中：それぞれのキャラの横に、ページを出す（上の真ん中は空ける）
+    // マッチ中：舞台の左右の端に、それぞれのページを出す（上の真ん中は空ける）
     function showClashCards(event) {
       pageSlots.player.replaceChildren();
       pageSlots.enemy.replaceChildren();
@@ -541,7 +583,7 @@ export function startBattleView(root, { spots } = {}) {
         const { side, cardId } = event[key];
         if (!cardId) continue;
         const f = side === 'player' ? player : enemy;
-        cards[key] = createClashCard(figures[side].fig, cardId, side, f.id);
+        cards[key] = createClashCard(stage, cardId, side, f.id);   // 舞台の左右の端に出す
       }
       return cards;
     }
@@ -550,6 +592,11 @@ export function startBattleView(root, { spots } = {}) {
       for (const event of events) {
         if (event.kind === 'clash' || event.kind === 'onesided') {
           const cards = showClashCards(event);
+          const sideA = event.a.side;
+          const sideB = event.b.side;
+          const gap = figures.enemy.fig.offsetLeft - figures.player.fig.offsetLeft;   // 二人の間の距離
+          const meet = Math.max(0, gap / 2 - Math.min(120, gap * 0.22));           // 真ん中で向き合う位置
+          const back = Math.min(40, gap * 0.08);                                      // 負けたときに下がる距離
           // 舞台のダイスを光らせる
           stage.querySelectorAll('.sdie').forEach((d) => d.classList.remove('is-acting'));
           for (const key of ['a', 'b']) {
@@ -560,12 +607,29 @@ export function startBattleView(root, { spots } = {}) {
           await wait(500);
 
           for (const step of event.steps) {
+            // ① ダイスごとに、お互い中央へ寄る（一方攻撃は、攻める側だけが相手の前まで）
+            if (step.a && step.b) {
+              for (const side of [sideA, sideB]) {
+                pose(side, 'move');
+                moveTo(side, dirOf(side) * meet);
+              }
+            } else {
+              const actor = step.a ? sideA : sideB;
+              pose(actor, 'move');
+              moveTo(actor, dirOf(actor) * Math.max(0, gap - Math.min(150, gap * 0.3)));
+            }
+            await wait(320);
+
             const result = (key) => (step.winner ? step.winner === key : null);
             await Promise.all([
               step.a && cards.a?.show(step.a.index, step.a.value, result('a')),
               step.b && cards.b?.show(step.b.index, step.b.value, result('b')),
             ]);
             await wait(380);
+
+            // ② ダイスの種類に合わせたポーズ（攻撃・防御・回避）
+            if (step.a) pose(sideA, poseFor(step.a.type));
+            if (step.b) pose(sideB, poseFor(step.b.type));
 
             // 動き：勝った方（または一方攻撃）が踏み込む
             const actor = step.winner === 'a' || (!step.b && step.a) ? event.a.side
@@ -575,6 +639,7 @@ export function startBattleView(root, { spots } = {}) {
             await wait(160);
 
             for (const hit of step.hits) {
+              pose(hit.who, 'hurt');
               knock(hit.who);
               shake();
               if (hit.hp) floatText(hit.who, `-${hit.hp}`, 'dmg');
@@ -589,11 +654,22 @@ export function startBattleView(root, { spots } = {}) {
               floatText(step.broke, '混乱', 'broke');
               tip.textContent = `${NAMES[(step.broke === 'player' ? player : enemy).id]}が混乱した！`;
             }
+            // ③ マッチに負けた方は、少し後ずさる
+            if (step.winner && step.a && step.b) {
+              const loser = step.winner === 'a' ? sideB : sideA;
+              moveTo(loser, figures[loser].dx - dirOf(loser) * back);
+            }
             await wait(520);
           }
           await wait(250);
           cards.a?.remove();
           cards.b?.remove();
+          // 立ち位置に戻って、ふだんの姿に
+          for (const side of ['player', 'enemy']) {
+            moveTo(side, 0);
+            pose(side, 'idle');
+          }
+          await wait(320);
         } else if (event.kind === 'recover') {
           tip.textContent = `${NAMES[(event.side === 'player' ? player : enemy).id]}が混乱から立ち直った`;
           await wait(900);

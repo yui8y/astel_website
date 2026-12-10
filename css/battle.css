@@ -314,7 +314,8 @@ canvas.battle-bg {
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  transform: translate(-50%, -100%);
+  transform: translate(calc(-50% + var(--dx, 0px)), -100%);   /* --dx：マッチ中に横へ動く量 */
+  transition: transform 0.3s ease;
 }
 .figure-dice { display: flex; gap: 10px; min-height: 64px; align-items: flex-start; }
 .figure-body { position: relative; display: grid; place-items: center; }
@@ -325,6 +326,16 @@ canvas.battle-bg {
   filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.6));
 }
 .figure--enemy .figure-icon { transform: scaleX(-1); }
+
+/* 戦うときの絵（スプライト） */
+.figure-sprite {
+  display: block;
+  width: auto;
+  height: clamp(130px, 26vh, 240px);
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.6));
+}
+.figure-sprite.is-flipped { transform: scaleX(-1); }
+.figure.is-staggered .figure-sprite { filter: grayscale(1) brightness(0.55); }
 
 /* 足もとの輪：体力（赤・左）と混乱抵抗（黄・右） */
 .figure { --foot-w: clamp(120px, 20vh, 180px); }
@@ -363,7 +374,7 @@ canvas.battle-bg {
 /* マッチ中のページ（キャラの横に出る） */
 .clash-card {
   position: absolute;
-  bottom: calc(100% + 4px);                     /* 速度ダイスの、さらに上 */
+  top: 6%;                                       /* 舞台の左右の端、上の方 */
   z-index: 6;
   display: grid;
   grid-template-columns: auto 1fr;
@@ -620,9 +631,8 @@ canvas.battle-bg {
   .foot-num { font-size: 12px; bottom: calc(var(--foot-w) * -0.36); }   /* 画面の端で切れないよう、輪の下に */
   .foot-num--hp { right: calc(50% + 6px); }
   .foot-num--stagger { left: calc(50% + 6px); }
-  .clash-card { width: 15em; font-size: 9px; }
-  .clash-card--player { left: -10px; }
-  .clash-card--enemy { right: -10px; }
+  .clash-card { width: 15em; font-size: 8.5px; top: 2%; }
+  .figure-sprite { height: clamp(100px, 18vh, 160px); }
   .cc-art { height: 5em; }
   .roll { bottom: 100px; }
 
@@ -638,6 +648,6 @@ canvas.battle-bg {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .foot-hp, .foot-stagger, .rival-icon, .sdie, .bt-hand .page { transition: none; }
+  .figure, .foot-hp, .foot-stagger, .rival-icon, .sdie, .bt-hand .page { transition: none; }
   .battle-title, .rival, .bt-hand .page, .battle-end { animation: none; }
 }
