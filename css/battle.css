@@ -1,4 +1,5 @@
-/* ===== 手合わせ ===== */
+/* ===== 手合わせ =====
+   デザインの決まり：枠（箱・角丸）で囲まない。区切りは「余白」と「細い直線」だけ。文字はドット絵フォント。 */
 body.battle-page {
   --gold: #c9a24a;
   --gold-soft: rgba(201, 162, 74, 0.45);
@@ -8,11 +9,15 @@ body.battle-page {
   --enemy-arrow: #ff4a4a;
   --page-w: clamp(92px, 14.5vh, 140px);      /* カードの幅：画面の高さに合わせて伸び縮み */
   --page-h: calc(var(--page-w) * 1.4);
+  --line: rgba(255, 255, 240, 0.28);          /* 区切りの細い線 */
   margin: 0;
   color: #fffff0;
   background: #0e0b14;
-  font-family: 'Zen Old Mincho', serif;
+  font-family: 'DotGothic16', monospace;
+  font-synthesis: none;                        /* ドット絵フォントに、にせの太字をかけない */
+  letter-spacing: 0.08em;
 }
+.battle-page button { font-family: inherit; }
 
 /* 背景の3D（いちばん奥に固定） */
 canvas.battle-bg {
@@ -44,11 +49,11 @@ canvas.battle-bg {
 /* ===== 相手を選ぶ（ここだけ光る） ===== */
 .battle-select { margin: auto 0; text-align: center; }
 .battle-title {
-  margin: 0 0 40px;
-  font-size: 28px;
+  margin: 0 0 48px;
+  font-size: 32px;
   font-weight: 400;
   letter-spacing: 0.4em;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
   animation: rise 0.8s ease both;
 }
 .rival-row { display: flex; justify-content: center; gap: 48px; }
@@ -73,13 +78,29 @@ canvas.battle-bg {
   transition: transform 0.35s ease, filter 0.35s ease;
 }
 .rival:hover .rival-icon,
+.rival:active .rival-icon,                     /* スマホ：タッチしている間 */
 .rival:focus-visible .rival-icon {
   transform: scale(1.06);
   filter: drop-shadow(0 0 18px var(--accent)) drop-shadow(0 0 6px #fffff0);
 }
-.rival-name { font-size: 22px; letter-spacing: 0.3em; }
-.rival-sub { font-size: 13px; opacity: 0.6; }
+.rival-name {
+  padding-bottom: 8px;
+  font-size: 32px;
+  letter-spacing: 0.3em;
+  border-bottom: 1px solid var(--line);         /* 名前と説明を、細い線で区切る */
+}
+.rival-sub { font-size: 16px; opacity: 0.6; }
 .rival:focus-visible { outline: none; }
+
+/* 選択画面の間だけ、背景（3Dの車内）を暗くする */
+body.battle-page:has(.battle-select)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(6, 5, 10, 0.6);
+  pointer-events: none;
+}
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(16px); }
@@ -101,25 +122,28 @@ canvas.battle-bg {
   flex: none;
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 70%, #000), #0c0a10 75%);
-  box-shadow: 0 0 0 2px var(--gold), 0 0 0 5px rgba(0, 0, 0, 0.6), 0 0 0 7px color-mix(in srgb, var(--accent) 80%, #fff);
+  width: 64px;
+  height: 64px;
 }
-.panel-icon { width: 62px; height: 62px; object-fit: contain; }
+.panel-icon { width: 64px; height: 64px; object-fit: contain; }
 .panel.is-staggered .panel-portrait { filter: grayscale(1) brightness(0.6); }
 
 .panel-body { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.panel-head { display: flex; align-items: baseline; gap: 10px; }
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);         /* 名前の下に、細い線を1本 */
+}
 .panel--enemy .panel-head { flex-direction: row-reverse; }
-.panel-name { font-size: 18px; letter-spacing: 0.15em; }
+.panel-name { font-size: 16px; letter-spacing: 0.2em; }
 .panel-emotion { font-size: 12px; color: #ff8ad8; }
 
-.panel-light { display: flex; gap: 4px; }
+.panel-light { display: flex; gap: 4px; padding-top: 4px; }
 .panel--enemy .panel-light { justify-content: flex-end; }
-.light { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--gold); }
-.light.is-on { background: radial-gradient(circle, #fff6c0, #ffcf3f 70%); }
+.light { width: 8px; height: 8px; background: rgba(255, 255, 240, 0.18); }   /* 光：小さな四角（ドット） */
+.light.is-on { background: #ffcf3f; }
 
 /* ぶつかり合うページを見せる場所 */
 .bt-pages {
@@ -128,8 +152,6 @@ canvas.battle-bg {
   min-height: calc(var(--page-h) + 16px);
   padding: 8px 16px;
   box-sizing: border-box;
-  background: rgba(10, 8, 14, 0.7);
-  box-shadow: inset 0 0 0 1px var(--gold-soft);
 }
 .page-slot { width: var(--page-w); display: flex; justify-content: center; }
 
@@ -151,23 +173,22 @@ canvas.battle-bg {
   font-size: calc(var(--page-w) / 10);           /* 1em ＝ カード幅の 1/10 */
   color: #1d1a20;
   text-align: left;
-  background:
-    radial-gradient(ellipse at 50% 45%, #fbf7ec, #efe6d2 75%, #e2d6bd);
-  border-radius: 0.7em;
-  box-shadow: 0 0.35em 0.9em rgba(0, 0, 0, 0.55), inset 0 0 0 0.1em rgba(0, 0, 0, 0.15);
+  background: #f2ebdb;
+  box-shadow: 0 0.35em 0.9em rgba(0, 0, 0, 0.55);
   cursor: pointer;
 }
 .page--hardcover { --rank: #3f6fae; }
 .page--limited   { --rank: #8556b4; }
 
-/* 内側の細い枠（ランクの色） */
+/* 上の端に、ランクの色の細い直線（枠では囲まない） */
 .page::before {
   content: '';
   position: absolute;
-  inset: 0.45em;
-  border: 0.08em solid var(--rank);
-  border-radius: 0.4em;
-  pointer-events: none;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0.25em;
+  background: var(--rank);
 }
 
 /* 角の数字とマーク */
@@ -180,9 +201,7 @@ canvas.battle-bg {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.15em;
-  padding: 0.1em 0.2em 0.25em 0.1em;
-  background: color-mix(in srgb, #fbf7ec 85%, transparent);
-  border-radius: 0.3em;
+  padding: 0;
 }
 .page-corner--mirror {
   top: auto;
@@ -195,7 +214,6 @@ canvas.battle-bg {
 }
 .page-cost {
   font-size: 2em;
-  font-weight: 700;
   line-height: 1;
   color: var(--rank);
 }
@@ -214,7 +232,6 @@ canvas.battle-bg {
   align-items: center;
   gap: 0.2em;
   font-size: 1em;
-  font-weight: 700;
   line-height: 1.1;
 }
 .pdie-icon { width: 1.3em; height: 1.3em; flex: none; fill: var(--attack); }
@@ -233,8 +250,7 @@ canvas.battle-bg {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 0.3em;
-  background: color-mix(in srgb, var(--rank) 12%, #efe6d2);
+  background: color-mix(in srgb, var(--rank) 10%, #e8e0cd);
 }
 .page-art-img { width: 100%; height: 100%; object-fit: cover; }
 .page-art-img.is-emblem {                       /* 絵がまだ無いときの、仮のエンブレム */
@@ -250,11 +266,12 @@ canvas.battle-bg {
   position: absolute;
   left: 0.8em;
   right: 2.4em;
-  bottom: 0.8em;
+  bottom: 0.7em;
   overflow: hidden;
+  padding-top: 0.3em;
   font-size: 1.05em;
-  font-weight: 700;
   line-height: 1.25;
+  border-top: 0.06em solid rgba(29, 26, 32, 0.35);   /* 絵と技名を、細い線で区切る */
   white-space: nowrap;
   text-overflow: ellipsis;
   letter-spacing: 0.05em;
@@ -283,13 +300,13 @@ canvas.battle-bg {
   left: 50%;
   z-index: 4;
   margin: 0;
-  padding: 6px 18px;
+  padding: 0 0 8px;
   transform: translateX(-50%);
-  font-size: 14px;
-  letter-spacing: 0.08em;
+  font-size: 16px;
+  letter-spacing: 0.12em;
   white-space: nowrap;
-  background: rgba(10, 8, 14, 0.85);
-  border: 1px solid var(--gold);
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  border-bottom: 1px solid var(--line);          /* 箱ではなく、下に細い線だけ */
 }
 
 .bt-arrows {
@@ -304,6 +321,7 @@ canvas.battle-bg {
 .arrow { fill: none; stroke-width: 3; stroke-linecap: round; }
 .arrow--player { stroke: var(--player-arrow); }
 .arrow--enemy  { stroke: var(--enemy-arrow); opacity: 0.85; }
+.arrow--clash  { stroke: #ff9a2e; }                 /* マッチになる組み合わせ：オレンジの ←→ */
 
 /* 二人（足もとを、3Dの舞台の立ち位置に合わせる） */
 .figure {
@@ -317,7 +335,15 @@ canvas.battle-bg {
   transform: translate(calc(-50% + var(--dx, 0px)), -100%);   /* --dx：マッチ中に横へ動く量 */
   transition: transform 0.3s ease;
 }
-.figure-dice { display: flex; gap: 10px; min-height: 64px; align-items: flex-start; }
+.figure-dice {
+  display: flex;
+  gap: 10px;
+  min-height: 64px;
+  align-items: flex-start;
+  transition: opacity 0.25s ease;
+}
+/* マッチ中は、速度ダイスを隠す（マッチのダイスと混ざらないように） */
+.bt-stage.is-resolving .figure-dice { opacity: 0; visibility: hidden; }
 .figure-body { position: relative; display: grid; place-items: center; }
 .figure-icon {
   width: clamp(70px, 13vh, 120px);
@@ -374,8 +400,7 @@ canvas.battle-bg {
 .foot-num {
   position: absolute;
   bottom: calc(var(--foot-w) * -0.12);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
   text-shadow: 0 1px 2px #000, 0 0 3px #000;
   pointer-events: none;
 }
@@ -407,7 +432,6 @@ canvas.battle-bg {
 .cc-range {
   min-height: 1.3em;
   font-size: 1.2em;
-  font-weight: 700;
   color: #ff7a70;
   text-shadow: 0 1px 2px #000;
 }
@@ -423,7 +447,6 @@ canvas.battle-bg {
 .cc-hex.pdie--evade { background: linear-gradient(180deg, #2fa88a, #0d3f33); }
 .cc-value {
   font-size: 2em;
-  font-weight: 700;
   color: #fffff0;
   text-shadow: 0 2px 2px #000;
 }
@@ -435,16 +458,14 @@ canvas.battle-bg {
   display: flex;
   align-items: center;
   gap: 0.6em;
-  padding: 0.35em 1em 0.35em 0.8em;
-  background: linear-gradient(90deg, rgba(10, 8, 14, 0.95), rgba(10, 8, 14, 0.8) 75%, rgba(10, 8, 14, 0));
-  border-top: 0.12em solid var(--rank, #5d8f5f);
-  clip-path: polygon(0 0, 100% 0, 95% 100%, 1% 100%);
+  padding: 0 0 0.4em 0.8em;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  border-bottom: 1px solid var(--line);          /* 技名の下に、細い線だけ */
 }
 .cc-name {
   overflow: hidden;
   font-size: 1.3em;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.15em;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -470,9 +491,7 @@ canvas.battle-bg {
   height: 7em;
   margin-left: 0.8em;
   overflow: hidden;
-  background: #e9e1cf;
-  border: 0.25em solid #0c0b0f;
-  box-shadow: 0 0.3em 0.8em rgba(0, 0, 0, 0.6);
+  background: #e8e0cd;
 }
 .cc-art-img { width: 100%; height: 100%; object-fit: cover; }
 .cc-art-img.is-emblem { width: 60%; height: 85%; object-fit: contain; filter: grayscale(1) brightness(0.3); opacity: 0.55; }
@@ -485,8 +504,7 @@ canvas.battle-bg {
   width: 40px;
   height: 44px;
   font: inherit;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 16px;
   color: #fffff0;
   background: linear-gradient(180deg, #c04ad6, #6c1d86);
   border: none;
@@ -504,7 +522,7 @@ canvas.battle-bg {
 .sdie:focus-visible { outline: 2px solid #fffff0; outline-offset: 2px; }
 .sdie-page {
   min-height: 1.2em;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   text-shadow: 0 1px 3px #000;
 }
@@ -515,8 +533,7 @@ canvas.battle-bg {
   left: 50%;
   bottom: 60px;
   z-index: 5;
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 32px;
   white-space: nowrap;
   pointer-events: none;
   text-shadow: 0 0 3px #000, 0 2px 2px #000;
@@ -525,10 +542,10 @@ canvas.battle-bg {
 .roll--block { color: #8fd3ff; }
 .roll--evade { color: #9ff0da; }
 .dmg { color: #ff6a5a; }
-.dmg--stagger { bottom: 30px; font-size: 22px; color: var(--stagger); }
-.dmg--recover { color: #9ff0da; font-size: 22px; }
-.broke { bottom: 90px; font-size: 26px; color: var(--stagger); letter-spacing: 0.3em; }
-.emotion { bottom: 120px; font-size: 20px; color: #ff8ad8; }
+.dmg--stagger { bottom: 30px; font-size: 16px; color: var(--stagger); }
+.dmg--recover { color: #9ff0da; font-size: 16px; }
+.broke { bottom: 90px; font-size: 32px; color: var(--stagger); letter-spacing: 0.3em; }
+.emotion { bottom: 120px; font-size: 16px; color: #ff8ad8; }
 
 /* ===== 下：手札と、開始ボタン ===== */
 .bt-bottom {
@@ -563,17 +580,33 @@ canvas.battle-bg {
 }
 
 .bt-go {
-  margin-bottom: 8px;
-  padding: 14px 26px;
+  position: relative;
+  margin-bottom: 16px;
+  padding: 8px 4px;
   font: inherit;
   font-size: 16px;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.4em;
   color: #fffff0;
-  background: linear-gradient(180deg, #3a2b12, #1a130a);
-  border: 1px solid var(--gold);
+  background: none;
+  border: none;
   cursor: pointer;
+  text-shadow: 0 1px 3px #000;
 }
-.bt-go:not(:disabled):hover { background: linear-gradient(180deg, #54401c, #2a1f10); }
+/* 下に細い線。ホバーで、金色に伸びる（メニューと同じ動き） */
+.bt-go::after,
+.again-button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--line);
+  transition: background 0.25s ease, transform 0.25s ease;
+  transform-origin: left center;
+}
+.bt-go:not(:disabled):hover::after,
+.again-button:hover::after { background: var(--gold); transform: scaleX(1.15); }
 .bt-go:disabled { opacity: 0.4; cursor: default; }
 .bt-go:focus-visible { outline: 2px solid #fffff0; outline-offset: 3px; }
 
@@ -592,21 +625,28 @@ canvas.battle-bg {
   text-align: center;
   animation: rise 0.6s ease both;
 }
-.end-result { margin: 0 0 16px; font-size: 36px; letter-spacing: 0.5em; color: var(--gold); }
-.end-line { margin: 0; line-height: 1.8; }
-.end-speaker { display: block; font-size: 13px; opacity: 0.7; }
+.end-result {
+  margin: 0 0 32px;
+  padding-bottom: 16px;
+  font-size: 32px;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  border-bottom: 1px solid var(--line);
+}
+.end-line { margin: 0 0 8px; font-size: 16px; line-height: 1.8; }
+.end-speaker { display: block; font-size: 12px; opacity: 0.6; }
 .again-button {
-  margin-top: 24px;
-  padding: 12px 32px;
+  position: relative;
+  margin-top: 40px;
+  padding: 8px 4px;
   font: inherit;
   font-size: 16px;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.4em;
   color: #fffff0;
   background: none;
-  border: 1px solid var(--gold);
+  border: none;
   cursor: pointer;
 }
-.again-button:hover { background: rgba(201, 162, 74, 0.15); }
 .again-button:focus-visible { outline: 2px solid #fffff0; outline-offset: 4px; }
 
 /* ===== スマホ ===== */
@@ -625,20 +665,20 @@ canvas.battle-bg {
   .panel--enemy { grid-area: enemy; }
   .bt-pages { grid-area: pages; justify-content: center; padding: 6px; }
   .panel { gap: 6px; }
-  .panel-portrait { width: 44px; height: 44px; }
-  .panel-icon { width: 36px; height: 36px; }
+  .panel-portrait { width: 40px; height: 40px; }
+  .panel-icon { width: 40px; height: 40px; }
   .panel-head, .panel--enemy .panel-head { flex-direction: column; gap: 0; }
   .panel--enemy .panel-head { align-items: flex-end; }
-  .panel-name { font-size: 13px; letter-spacing: 0.05em; white-space: nowrap; }
-  .panel-emotion { font-size: 10px; white-space: nowrap; }
-  .light { width: 9px; height: 9px; }
+  .panel-name { font-size: 12px; letter-spacing: 0.08em; white-space: nowrap; }
+  .panel-emotion { font-size: 12px; white-space: nowrap; }
+  .light { width: 6px; height: 6px; }
 
 
-  .bt-tip { top: auto; bottom: 0; font-size: 11px; padding: 4px 10px; }   /* スマホはダイスと重ならないよう、舞台の下に */
+  .bt-tip { top: auto; bottom: 0; font-size: 12px; padding: 0 0 6px; }   /* スマホはダイスと重ならないよう、舞台の下に */
   .figure-dice { gap: 4px; min-height: 52px; }
-  .sdie { width: 30px; height: 34px; font-size: 14px; }
-  .sdie-page { font-size: 9px; }
-  .float { font-size: 22px; }
+  .sdie { width: 30px; height: 34px; font-size: 12px; }
+  .sdie-page { font-size: 12px; }
+  .float { font-size: 24px; }
   .figure { --foot-w: 104px; }
   .foot-num { font-size: 12px; bottom: calc(var(--foot-w) * -0.36); }   /* 画面の端で切れないよう、輪の下に */
   .foot-num--hp { right: calc(50% + 6px); }
@@ -649,7 +689,7 @@ canvas.battle-bg {
   .roll { bottom: 100px; }
 
   .bt-bottom { grid-template-columns: 1fr; gap: 4px; }
-  .bt-go { justify-self: center; margin-bottom: 0; padding: 8px 22px; }
+  .bt-go { justify-self: center; margin-bottom: 4px; }
 }
 
 /* 横向きのスマホなど、高さが足りない画面はスクロールを許す */

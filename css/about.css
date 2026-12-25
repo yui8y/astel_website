@@ -1,0 +1,370 @@
+/* ===== About =====
+   デザインの決まり：枠（箱・角丸）で囲まない。区切りは「余白」と「細い直線」だけ。文字はドット絵フォント。 */
+body.about-page {
+  --ink: #fffff0;
+  --dim: rgba(255, 255, 240, 0.6);
+  --line: rgba(255, 255, 240, 0.25);
+  --gold: #c9a24a;
+  margin: 0;
+  overflow: auto;                            /* style.css の overflow: hidden を解除（このページはスクロールする） */
+  color: var(--ink);
+  background: #1b1a2c;                       /* 単色 */
+  font-family: 'DotGothic16', monospace;
+  font-synthesis: none;
+  letter-spacing: 0.06em;
+  line-height: 2;
+}
+.about-page .site-nav {
+  --nav-color: #fffff0;
+  --nav-glow: rgba(0, 0, 0, 0.6);
+}
+.about-page button { font-family: inherit; }
+.about-page a { color: inherit; }
+
+.about {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;                        /* フッターをいつも画面の下に */
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px 32px;
+  box-sizing: border-box;
+}
+.about [hidden] { display: none !important; } /* 選ばれていないタブの中身は、確実に隠す */
+
+/* ===== ① キャラクターイメージ ===== */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;                                   /* タブとフッターの間を、ちょうど埋める */
+  text-align: center;
+}
+.hero-visual {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 48px;
+  width: 100%;
+}
+.hero-image { width: 100%; max-height: 56dvh; object-fit: contain; }
+.hero-emblem { width: min(28vw, 200px); height: auto; }
+.hero-title {
+  margin: 48px 0 0;
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: 0.4em;
+}
+.hero-sub { margin: 8px 0 0; font-size: 16px; color: var(--dim); letter-spacing: 0.3em; }
+
+/* タブ：文字だけ。選ばれているタブの下に細い線、全体の下にも細い線 */
+.tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 40px;
+  margin-top: 72px;                          /* 右上のメニューとかぶらないように */
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  position: relative;
+  padding: 16px 0;
+  font-size: 16px;
+  letter-spacing: 0.2em;
+  color: var(--dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0.2em;                              /* 字間ぶん右をあける */
+  bottom: -1px;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transition: transform 0.3s ease;
+}
+.tab:hover, .tab:focus-visible { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); }
+.tab[aria-selected="true"]::after { transform: scaleX(1); }
+.tab:focus-visible { outline: none; }
+
+/* ===== 各ブロック ===== */
+.panel { padding: 64px 0 96px; animation: panel-in 0.5s ease; }
+.block-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 48px;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  color: var(--dim);
+}
+.block-en { font-size: 32px; letter-spacing: 0.2em; color: var(--ink); }
+/* 見出しの下に、短い線を1本 */
+.block-title::after {
+  content: '';
+  width: 32px;
+  height: 1px;
+  margin-top: 12px;
+  background: var(--ink);
+}
+
+/* タブを切り替えたら、ふわっと出す */
+@keyframes panel-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.text { margin: 0 0 16px; font-size: 16px; }
+
+/* ===== ② ギャラリー（インスタ風の正方形タイル） ===== */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;                                  /* タイルの間は、細いすき間だけ */
+}
+.post {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(255, 255, 240, 0.04);
+  border: none;
+  cursor: pointer;
+}
+.post-image { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+.post-caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(transparent 40%, rgba(10, 8, 20, 0.85));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.post:hover .post-image, .post:focus-visible .post-image { transform: scale(1.04); }
+.post:hover .post-caption, .post:focus-visible .post-caption { opacity: 1; }
+.post:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* 大きく見る画面 */
+.viewer {
+  width: min(1000px, 92vw);
+  max-height: 90dvh;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  overflow: visible;
+}
+.viewer[open] { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); gap: 40px; align-items: center; }
+.viewer::backdrop { background: rgba(10, 8, 20, 0.9); }
+.viewer-figure { margin: 0; }
+.viewer-image { display: block; width: 100%; max-height: 80dvh; object-fit: contain; }
+.viewer-side { display: flex; flex-direction: column; gap: 16px; font-family: 'DotGothic16', monospace; }
+.viewer-caption { margin: 0; font-size: 16px; line-height: 2; }
+.viewer-tags { margin: 0; font-size: 12px; color: #9fc3ff; }
+.viewer-date {
+  margin: 0;
+  padding-bottom: 16px;
+  font-size: 12px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+}
+.viewer-like, .viewer-button {
+  padding: 4px 0;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+.viewer-like[aria-pressed="true"] { color: #ff8ab0; }
+.viewer-controls { display: flex; gap: 24px; flex-wrap: wrap; }
+.viewer-button { color: var(--dim); }
+.viewer-button:hover, .viewer-like:hover { color: var(--ink); }
+.viewer button:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+/* ===== ③ キャラクター紹介 ===== */
+.characters { display: flex; flex-direction: column; gap: 96px; }
+.chara {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 48px;
+  align-items: start;
+}
+.chara:nth-child(even) { grid-template-columns: 1fr 240px; }
+.chara:nth-child(even) .chara-image { order: 2; }
+.chara-image { width: 100%; height: auto; }
+.chara-name {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+}
+.chara-en { font-size: 16px; color: var(--dim); letter-spacing: 0.2em; }
+.chara-catch { margin: 0 0 24px; font-size: 12px; color: var(--dim); }
+
+/* プロフィール：行の間に細い線 */
+.chara-facts { margin: 0 0 32px; border-top: 1px solid var(--line); }
+.fact {
+  display: grid;
+  grid-template-columns: 8em 1fr;
+  gap: 16px;
+  padding: 8px 0;
+  font-size: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.fact dt { color: var(--dim); }
+.fact dd { margin: 0; }
+/* 名前の左に、イメージカラーの短い線 */
+.chara-name::before {
+  content: '';
+  align-self: center;
+  width: 16px;
+  height: 2px;
+  background: var(--accent);
+}
+
+/* ===== ④ 関係性 ===== */
+.rel-chart {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.rel-person { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rel-icon { width: 120px; height: 120px; object-fit: contain; }
+.rel-name { font-size: 16px; letter-spacing: 0.3em; }
+
+/* 矢印：細い直線＋先の小さな矢じり、上に呼び方 */
+.rel-arrows { display: flex; flex-direction: column; gap: 32px; }
+.rel-arrow {
+  position: relative;
+  padding-bottom: 8px;
+  font-size: 16px;
+  text-align: center;
+  border-bottom: 1px solid var(--ink);
+}
+.rel-arrow::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+}
+.rel-arrow--right::after { right: 0; transform: rotate(45deg); }
+.rel-arrow--left::after { left: 0; transform: rotate(-135deg); }
+.rel-status {
+  margin: 32px 0 0;
+  font-size: 16px;
+  text-align: center;
+  color: #ff8ab0;
+  letter-spacing: 0.3em;
+}
+
+.rel-views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  margin-top: 80px;
+}
+.rel-view-title {
+  margin: 0 0 24px;
+  padding-bottom: 12px;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  border-bottom: 1px solid var(--line);
+}
+
+/* はじまりのことば：左に細い縦線だけ */
+.rel-first { margin: 96px auto 0; max-width: 560px; padding-left: 24px; border-left: 1px solid var(--line); }
+.rel-first-title { margin-bottom: 24px; font-size: 12px; color: var(--dim); letter-spacing: 0.3em; }
+.rel-line { margin: 0 0 24px; font-size: 16px; }
+.rel-who { display: block; font-size: 12px; font-style: normal; color: var(--dim); }
+
+/* ===== ⑤ イメソン ===== */
+.songs { margin: 0; padding: 0; list-style: none; counter-reset: song; border-top: 1px solid var(--line); }
+.song {
+  position: relative;
+  padding: 24px 0 24px 64px;
+  border-bottom: 1px solid var(--line);
+  counter-increment: song;
+}
+.song::before {                                  /* 01、02… の番号 */
+  content: counter(song, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 24px;
+  font-size: 16px;
+  color: var(--dim);
+}
+.song-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
+.song-title { font-size: 16px; }
+.song-artist { font-size: 12px; color: var(--dim); }
+.song-who { font-size: 12px; color: var(--gold); }
+.song-comment { margin: 8px 0 0; font-size: 12px; color: var(--dim); }
+.song-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.song-link:hover { border-color: var(--ink); }
+
+.about-footer {
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 12px;
+  color: var(--dim);
+  border-top: 1px solid var(--line);
+}
+.about-footer p { margin: 0; line-height: 1.8; }
+
+/* ===== スマホ ===== */
+@media (max-width: 720px) {
+  .about { padding: 0 16px 24px; }
+  .hero-visual { gap: 24px; }
+  .hero-title { font-size: 16px; letter-spacing: 0.3em; margin-top: 32px; }
+  .tabs { gap: 0 20px; margin-top: 64px; }   /* 入りきらなければ2段に折り返す */
+  .tab { padding: 12px 0; font-size: 12px; letter-spacing: 0.1em; }
+  .panel { padding: 40px 0 64px; }
+  .block-en { font-size: 16px; }
+  .gallery { gap: 2px; }
+  .post-caption { display: none; }               /* スマホは、タップで大きく見る */
+  .chara, .chara:nth-child(even) { grid-template-columns: 1fr; gap: 24px; }
+  .chara:nth-child(even) .chara-image { order: 0; }
+  .chara-image { width: 50%; margin: 0 auto; }
+  .chara-name { font-size: 16px; }
+  .fact { grid-template-columns: 8.5em 1fr; font-size: 12px; }
+  .rel-icon { width: 64px; height: 64px; }
+  .rel-name, .rel-arrow { font-size: 12px; }
+  .rel-views { grid-template-columns: 1fr; gap: 48px; margin-top: 56px; }
+  .viewer[open] { grid-template-columns: 1fr; gap: 16px; overflow: auto; }
+  .song { padding-left: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+  .tab::after { transition: none; }
+  .post-image, .post-caption { transition: none; }
+}

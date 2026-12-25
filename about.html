@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About | 星を巡る誰でもない者</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/nav.css">
+  <link rel="stylesheet" href="css/about.css">
+  <script type="module" src="js/nav.js"></script>
+  <script type="module" src="js/about/about.js"></script>
+</head>
+<body class="about-page">
+  <header class="site-nav" id="site-nav" data-mode="burger">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="メニューを開く">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="nav-menu" class="nav-menu" aria-label="サイトメニュー">
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html">HOME</a></li>
+        <li><a class="nav-link" href="about.html" aria-current="page">About</a></li>
+        <li><a class="nav-link" href="crew.html">Profile</a></li>
+        <li><a class="nav-link" href="battle.html">Battle</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="about">
+    <!-- タブ：押したものだけ表示する（スクロールで飛ばない） -->
+    <div class="tabs" role="tablist" aria-label="Aboutの項目">
+      <button class="tab" type="button" role="tab" id="tab-hero" aria-controls="hero" aria-selected="true">Image</button>
+      <button class="tab" type="button" role="tab" id="tab-gallery" aria-controls="gallery" aria-selected="false" tabindex="-1">Gallery</button>
+      <button class="tab" type="button" role="tab" id="tab-characters" aria-controls="characters" aria-selected="false" tabindex="-1">Characters</button>
+      <button class="tab" type="button" role="tab" id="tab-relation" aria-controls="relation" aria-selected="false" tabindex="-1">Relation</button>
+      <button class="tab" type="button" role="tab" id="tab-songs" aria-controls="songs" aria-selected="false" tabindex="-1">Image Songs</button>
+    </div>
+
+    <!-- ① キャラクターイメージ -->
+    <section class="panel hero" id="hero" role="tabpanel" aria-labelledby="tab-hero"></section>
+
+    <!-- ② ギャラリー -->
+    <section class="panel" id="gallery" role="tabpanel" aria-labelledby="tab-gallery" hidden>
+      <h2 class="block-title"><span class="block-en">Gallery</span>ギャラリー</h2>
+      <div class="gallery" id="gallery-grid"></div>
+    </section>
+
+    <!-- ③ キャラクター紹介 -->
+    <section class="panel" id="characters" role="tabpanel" aria-labelledby="tab-characters" hidden>
+      <h2 class="block-title"><span class="block-en">Characters</span>キャラクター紹介</h2>
+      <div class="characters" id="character-list"></div>
+    </section>
+
+    <!-- ④ 関係性 -->
+    <section class="panel" id="relation" role="tabpanel" aria-labelledby="tab-relation" hidden>
+      <h2 class="block-title"><span class="block-en">Relation</span>関係性</h2>
+      <div id="relation-body"></div>
+    </section>
+
+    <!-- ⑤ イメソン -->
+    <section class="panel" id="songs" role="tabpanel" aria-labelledby="tab-songs" hidden>
+      <h2 class="block-title"><span class="block-en">Image Songs</span>イメソン</h2>
+      <ol class="songs" id="song-list"></ol>
+    </section>
+
+    <footer class="about-footer">
+      <p>本サイトはLimbus Companyの非公式ファンサイトです。ProjectMoon公式とは一切の関係がありません。</p>
+      <p>一部コードは生成AIを利用して作成しています。</p>
+    </footer>
+  </main>
+
+  <!-- ギャラリーを大きく見る画面（JSで中身を入れる） -->
+  <dialog class="viewer" id="viewer" aria-label="ギャラリーの写真"></dialog>
+</body>
+</html>

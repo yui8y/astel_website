@@ -307,7 +307,6 @@ export function startBattleView(root, { spots } = {}) {
       make('span', 'rival-sub', button, `${NAMES[playerId]}として挑む`);
       button.addEventListener('click', () => startGame(playerId));
     }
-    row.querySelector('button').focus({ preventScroll: true });
   }
 
   // ---- 勝負 ----
@@ -336,6 +335,7 @@ export function startBattleView(root, { spots } = {}) {
       <defs>
         <marker id="head-player" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ec3ff"/></marker>
         <marker id="head-enemy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4a4a"/></marker>
+        <marker id="head-clash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff9a2e"/></marker>
       </defs>`;
     stage.appendChild(arrows);
     const figures = {};
@@ -457,27 +457,70 @@ export function startBattleView(root, { spots } = {}) {
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top };
     }
+    // マッチになる組み合わせを探す（ルールと同じ考え方：速い順に見て、
+    // 相手もこちらを狙っている か こちらの方が速い ならマッチ）
+    function findClashes() {
+      const list = [];
+      for (const side of ['player', 'enemy']) {
+        const f = side === 'player' ? player : enemy;
+        battle.plans[side].forEach((plan, die) => {
+          if (plan) list.push({ side, die, target: plan.target, speed: f.dice[die].speed });
+        });
+      }
+      list.sort((x, y) => y.speed - x.speed);
+      const done = new Set();
+      const pairs = [];
+      for (const A of list) {
+        if (done.has(A)) continue;
+        done.add(A);
+        const B = list.find((x) => x.side !== A.side && x.die === A.target && !done.has(x));
+        if (B && (B.target === A.die || A.speed > B.speed)) {
+          done.add(B);
+          pairs.push(A.side === 'player' ? { player: A.die, enemy: B.die } : { player: B.die, enemy: A.die });
+        }
+      }
+      return pairs;
+    }
+
+    // 2点を、上にふくらむ曲線でつなぐ
+    function curve(a, b, extraLift = 0) {
+      const lift = Math.min(90, Math.abs(b.x - a.x) * 0.25) + extraLift;
+      return `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - lift} ${b.x} ${b.y}`;
+    }
+
+    function addArrow(className, d, start, end) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('class', `arrow ${className}`);
+      path.setAttribute('d', d);
+      if (start) path.setAttribute('marker-start', `url(#${start})`);
+      path.setAttribute('marker-end', `url(#${end})`);
+      arrows.appendChild(path);
+    }
+
     function drawArrows() {
       const { width, height } = stage.getBoundingClientRect();
       arrows.setAttribute('viewBox', `0 0 ${width} ${height}`);
       arrows.querySelectorAll('path.arrow').forEach((p) => p.remove());
+      const dieEl = (side, i) => figures[side].dice.querySelector(`[data-index="${i}"]`);
+
+      // ① マッチになる組み合わせ：オレンジの ←→ 1本にまとめる
+      const pairs = findClashes();
+      const inClash = { player: new Set(pairs.map((p) => p.player)), enemy: new Set(pairs.map((p) => p.enemy)) };
+      for (const pair of pairs) {
+        const a = dieEl('player', pair.player);
+        const b = dieEl('enemy', pair.enemy);
+        if (a && b) addArrow('arrow--clash', curve(centerOf(a), centerOf(b)), 'head-clash', 'head-clash');
+      }
+
+      // ② それ以外（一方攻撃）：今まで通り、青（自分）と赤（相手）の片方向の矢印
       for (const side of ['enemy', 'player']) {
         const other = side === 'player' ? 'enemy' : 'player';
         battle.plans[side].forEach((plan, i) => {
-          if (!plan) return;
-          const from = figures[side].dice.querySelector(`[data-index="${i}"]`);
-          const to = plan.target !== null
-            ? figures[other].dice.querySelector(`[data-index="${plan.target}"]`)
-            : figures[other].body;
+          if (!plan || inClash[side].has(i)) return;
+          const from = dieEl(side, i);
+          const to = plan.target !== null ? dieEl(other, plan.target) : figures[other].body;
           if (!from || !to) return;
-          const a = centerOf(from);
-          const b = centerOf(to);
-          const lift = Math.min(90, Math.abs(b.x - a.x) * 0.25) + (side === 'enemy' ? 20 : 0);
-          const path = document.createElementNS(SVG_NS, 'path');
-          path.setAttribute('class', `arrow arrow--${side}`);
-          path.setAttribute('d', `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - lift} ${b.x} ${b.y}`);
-          path.setAttribute('marker-end', `url(#head-${side})`);
-          arrows.appendChild(path);
+          addArrow(`arrow--${side}`, curve(centerOf(from), centerOf(to), side === 'enemy' ? 20 : 0), null, `head-${side}`);
         });
       }
     }
@@ -588,12 +631,39 @@ export function startBattleView(root, { spots } = {}) {
     }
     const dirOf = (side) => (side === 'player' ? 1 : -1);   // 相手のいる方向
 
+    // 立ち位置（動く前）と、いまの位置（px）
+    const originX = (side) => figures[side].fig.offsetLeft;
+    const posX = (side) => originX(side) + figures[side].dx;
+
+    // 二人が向き合うときの間合い：絵の幅に合わせて、重なりすぎないように
+    function spacing() {
+      // 絵の幅は、モーションによって大きく変わるので、高さを目安にする
+      const h = figures.player.body.offsetHeight + figures.enemy.body.offsetHeight;
+      return Math.max(70, h * 0.4);
+    }
+
+    // マッチ：二人の立ち位置のちょうど真ん中で、間合いを空けて向き合う
+    function meetInMiddle() {
+      const mid = (originX('player') + originX('enemy')) / 2;
+      const half = spacing() / 2;
+      moveTo('player', Math.max(0, mid - half - originX('player')));   // 自分の立ち位置より後ろには下がらない
+      moveTo('enemy', Math.min(0, mid + half - originX('enemy')));
+    }
+
+    // 一方攻撃：攻める側だけが、相手の「いまの位置」の手前まで（相手を通り越さない）
+    function approach(side) {
+      const other = side === 'player' ? 'enemy' : 'player';
+      const want = posX(other) - dirOf(side) * spacing();
+      const dx = want - originX(side);
+      moveTo(side, dirOf(side) > 0 ? Math.max(0, dx) : Math.min(0, dx));
+    }
+
     function lunge(side, power = 1) {
       const dir = side === 'player' ? 1 : -1;
-      const reach = stage.clientWidth < 520 ? 0.5 : 1;
+      const reach = Math.min(70, spacing() * 0.3);         // 踏み込みも、間合いの3割まで（相手を突き抜けない）
       return animate(figures[side].body, [
         { transform: 'translateX(0)' },
-        { transform: `translateX(${dir * 70 * reach * power}px) scale(1.08)`, offset: 0.35 },
+        { transform: `translateX(${dir * reach * power}px) scale(1.08)`, offset: 0.35 },
         { transform: 'translateX(0)' },
       ], { duration: 420 });
     }
@@ -635,7 +705,6 @@ export function startBattleView(root, { spots } = {}) {
           const sideA = event.a.side;
           const sideB = event.b.side;
           const gap = figures.enemy.fig.offsetLeft - figures.player.fig.offsetLeft;   // 二人の間の距離
-          const meet = Math.max(0, gap / 2 - Math.min(120, gap * 0.22));           // 真ん中で向き合う位置
           const back = Math.min(40, gap * 0.08);                                      // 負けたときに下がる距離
           // 舞台のダイスを光らせる
           stage.querySelectorAll('.sdie').forEach((d) => d.classList.remove('is-acting'));
@@ -649,14 +718,13 @@ export function startBattleView(root, { spots } = {}) {
           for (const step of event.steps) {
             // ① ダイスごとに、お互い中央へ寄る（一方攻撃は、攻める側だけが相手の前まで）
             if (step.a && step.b) {
-              for (const side of [sideA, sideB]) {
-                pose(side, 'move');
-                moveTo(side, dirOf(side) * meet);
-              }
+              pose(sideA, 'move');
+              pose(sideB, 'move');
+              meetInMiddle();
             } else {
               const actor = step.a ? sideA : sideB;
               pose(actor, 'move');
-              moveTo(actor, dirOf(actor) * Math.max(0, gap - Math.min(150, gap * 0.3)));
+              approach(actor);
             }
             await wait(320);
 
