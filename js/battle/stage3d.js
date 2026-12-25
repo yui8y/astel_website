@@ -66,6 +66,45 @@ export function createBattleStage() {
     box(2.7, 0.1, 0.3, woodDark, wx, 1.3, WALL_Z + 0.18, bus);                  // 窓の下の台
   }
 
+  // ---- 窓から差し込む光：床に落ちる窓の形の明かりと、うっすらした光の筋 ----
+  // 窓の桟（ガラスとガラスのすき間）の部分は光が当たらないので、そのまま影の線になる
+  const SHIFT = 0.45;                  // 手前に来るほど右へずれる（光が斜めに差し込む）
+  const REACH = 3.4;                   // 床の明かりが、壁からどこまで伸びるか
+  const lightMat = new THREE.MeshBasicMaterial({
+    color: 0xb8d0e0, transparent: true, opacity: 0.18,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+  });
+  const shaftMat = new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+  });
+  const shear = new THREE.Matrix4().makeShear(0, SHIFT, 0, 0, 0, 0);   // x を z に合わせてずらす
+  for (const wx of windowXs) {
+    for (const dx of [-0.8, 0, 0.8]) {
+      const patch = new THREE.PlaneGeometry(0.55, REACH);
+      patch.rotateX(-Math.PI / 2);                 // 床に寝かせる
+      patch.applyMatrix4(shear);                   // 平行四辺形にする
+      const mesh = new THREE.Mesh(patch, lightMat);
+      mesh.position.set(wx + dx + SHIFT * (REACH / 2), 0.015, WALL_Z + 0.4 + REACH / 2);
+      bus.add(mesh);
+    }
+    // 光の筋：窓から床の明かりまで、上ほど濃く・下ほど薄く
+    const top = 2.9;
+    const nearZ = WALL_Z + 0.15;
+    const farZ = WALL_Z + 0.4 + REACH;
+    const shaft = new THREE.BufferGeometry();
+    shaft.setAttribute('position', new THREE.Float32BufferAttribute([
+      wx - 1.15, top, nearZ,   wx + 1.15, top, nearZ,
+      wx + 1.15 + SHIFT * REACH, 0.02, farZ,   wx - 1.15 + SHIFT * REACH, 0.02, farZ,
+    ], 3));
+    shaft.setAttribute('color', new THREE.Float32BufferAttribute([
+      0.72, 0.82, 0.88, 0.09,   0.72, 0.82, 0.88, 0.09,
+      0.72, 0.82, 0.88, 0.0,    0.72, 0.82, 0.88, 0.0,
+    ], 4));
+    shaft.setIndex([0, 2, 1, 0, 3, 2]);
+    bus.add(new THREE.Mesh(shaft, shaftMat));
+  }
+
   // ---- 座席（窓の下に、背もたれ付きの席） ----
   for (const sx of [-4.4, 0, 4.4, 8.6, -8.6]) {
     const seat = new THREE.Group();
@@ -123,7 +162,7 @@ export function createBattleStage() {
   }
 
   // ---- 光：暗い車内に、窓から青白い光 ----
-  scene.add(new THREE.AmbientLight(0x3a3040, 1.0));
+  scene.add(new THREE.AmbientLight(0x3a3040, 0.8));   // 少し暗めにして、窓の光を目立たせる
   scene.add(new THREE.HemisphereLight(0x8090a8, 0x140e10, 0.5));
   const windowLight = new THREE.DirectionalLight(0xb8d0e0, 1.1);
   windowLight.position.set(1, 4, -6);           // 窓の外（奥）から差し込む
@@ -167,7 +206,9 @@ export function createBattleStage() {
       t += delta;
       straps.forEach((s) => { s.rotation.x = Math.sin(t * 1.6 + s.userData.phase * 0.3) * 0.08; });
       bus.position.y = Math.sin(t * 7) * 0.008;                 // ガタンゴトン
-      glass.color.setHSL(0.56, 0.18, 0.52 + Math.sin(t * 0.8) * 0.04);   // 外の光が、ゆっくり明暗
+      const flicker = Math.sin(t * 0.8);
+      glass.color.setHSL(0.56, 0.18, 0.52 + flicker * 0.04);   // 外の光が、ゆっくり明暗
+      lightMat.opacity = 0.18 + flicker * 0.03;               // 床の明かりも、一緒に
     }
     renderer.render(scene, camera);
   });

@@ -209,15 +209,17 @@ export function createBattle(playerId) {
         if (!(a.type === 'evade' && va > vb)) i++;
         if (!(b.type === 'evade' && vb > va)) j++;
       } else if (a) {
-        const va = roll(a.min, a.max);
-        step.a = { index: i, type: a.type, value: va };
-        if (TYPES[a.type].attack) damage(fb, va, step);         // ぶつかる相手がいない攻撃は、そのまま当たる
         i++;
+        if (!TYPES[a.type].attack) continue;                    // ぶつかる相手がいない防御・回避は、振らない
+        const va = roll(a.min, a.max);
+        step.a = { index: i - 1, type: a.type, value: va };
+        damage(fb, va, step);                                   // ぶつかる相手がいない攻撃は、そのまま当たる
       } else {
-        const vb = roll(b.min, b.max);
-        step.b = { index: j, type: b.type, value: vb };
-        if (TYPES[b.type].attack) damage(fa, vb, step);
         j++;
+        if (!TYPES[b.type].attack) continue;
+        const vb = roll(b.min, b.max);
+        step.b = { index: j - 1, type: b.type, value: vb };
+        damage(fa, vb, step);
       }
       step.after = snapshot();
       event.steps.push(step);
@@ -258,7 +260,8 @@ export function createBattle(playerId) {
       // 相手もこちらを狙っている、または こちらの方が速い → マッチ（速い方が、相手の狙いを奪う）
       const clash = B && !sides[B.side].staggered && (B.target === A.die || A.speed > B.speed);
       if (clash) done.add(B);
-      events.push(runPair(A, clash ? B : null));
+      const event = runPair(A, clash ? B : null);
+      if (event.steps.length) events.push(event);               // 何も振らなかったページ（一方防御など）は、演出しない
     }
 
     // 幕の終わり：混乱からの回復、感情レベル

@@ -17,14 +17,22 @@ const SPRITES = {
     guard:  `${OUTIS}_Guard_Sprite.png`,     // 防御
     evade:  `${OUTIS}_Evade_Sprite.png`,     // 回避
     hurt:   `${OUTIS}_Hurt_Sprite.png`,      // 被弾
+    // 攻撃のモーション（1枚の絵に、コマが横に並んでいる）
+    // 攻撃ダイスを振るたびに、上から順に次のモーションへ（同じ動きが続かないように）
+    motions: [
+      { sheet: `${OUTIS}_Slash_Sheet.webp`,  frames: 9, w: 854,  h: 379, ms: 720 },   // 振りかぶって横に斬る
+      { sheet: `${OUTIS}_Pierce_Sheet.webp`, frames: 5, w: 1018, h: 379, ms: 400 },   // 突き
+      { sheet: `${OUTIS}_Swing_Sheet.webp`,  frames: 6, w: 660,  h: 379, ms: 480 },   // 振り抜き
+    ],
   },
 };
 
 // 絵を先に読み込んでおく（切り替えた瞬間に、一瞬消えないように）
 for (const sprite of Object.values(SPRITES)) {
   for (const [key, src] of Object.entries(sprite)) {
-    if (key !== 'faces') new Image().src = src;
+    if (typeof src === 'string' && key !== 'faces') new Image().src = src;
   }
+  for (const motion of sprite.motions ?? []) new Image().src = motion.sheet;
 }
 
 // 勝負のあとのひとこと
@@ -345,8 +353,12 @@ export function startBattleView(root, { spots } = {}) {
         const facesAway = (side === 'player') === (sprite.faces === 'left');
         img.classList.toggle('is-flipped', facesAway);
       }
+      // 攻撃モーション用の板（ふだんは隠しておく）
+      const motion = make('div', 'figure-motion', body);
+      motion.hidden = true;
+      motion.classList.toggle('is-flipped', img.classList.contains('is-flipped'));
       const foot = createFootGauge(fig, f);
-      figures[side] = { fig, dice, body, foot, img, sprite, dx: 0 };
+      figures[side] = { fig, dice, body, foot, img, motion, sprite, dx: 0, nextMotion: 0 };
     }
 
     // 下：手札と、幕を進めるボタン
@@ -536,8 +548,36 @@ export function startBattleView(root, { spots } = {}) {
 
     // 絵を切り替える（絵が無いキャラは何もしない）
     function pose(side, name) {
-      const { img, sprite } = figures[side];
+      const { img, motion, sprite } = figures[side];
+      motion.hidden = true;                 // モーション中なら止めて、ふつうの絵に戻す
+      img.hidden = false;
       if (sprite?.[name]) img.src = sprite[name];
+    }
+
+    // 次の攻撃モーションを、最初のコマから再生する（無ければ false）
+    function playMotion(side) {
+      const f = figures[side];
+      const { img, motion, sprite } = f;
+      const list = sprite?.motions;
+      if (!list?.length) return false;
+      const m = list[f.nextMotion % list.length];
+      f.nextMotion++;                                   // 次に振るときは、次のモーション
+      motion.style.backgroundImage = `url(${m.sheet})`;
+      motion.style.setProperty('--frames', m.frames);
+      motion.style.aspectRatio = `${m.w} / ${m.h}`;
+      img.hidden = true;
+      motion.hidden = false;
+      motion.getAnimations().forEach((a) => a.cancel());
+      if (reduceMotion) {
+        motion.style.backgroundPosition = '100% 0';     // 動きを減らす設定：最後のコマだけ
+      } else {
+        // 背景の位置を 0% → 100% へ、コマの数だけカクカク動かす（パラパラ漫画）
+        motion.animate(
+          [{ backgroundPosition: '0% 0' }, { backgroundPosition: '100% 0' }],
+          { duration: m.ms, easing: `steps(${m.frames}, jump-none)`, fill: 'forwards' },
+        );
+      }
+      return true;
     }
     const poseFor = (type) => (type === 'block' ? 'guard' : type === 'evade' ? 'evade' : 'attack');
 
@@ -628,8 +668,12 @@ export function startBattleView(root, { spots } = {}) {
             await wait(380);
 
             // ② ダイスの種類に合わせたポーズ（攻撃・防御・回避）
-            if (step.a) pose(sideA, poseFor(step.a.type));
-            if (step.b) pose(sideB, poseFor(step.b.type));
+            for (const [key, side] of [['a', sideA], ['b', sideB]]) {
+              const die = step[key];
+              if (!die) continue;
+              // 攻撃ならモーションを再生、無ければ（防御・回避も）ポーズの絵
+              if (!(TYPES[die.type].attack && playMotion(side))) pose(side, poseFor(die.type));
+            }
 
             // 動き：勝った方（または一方攻撃）が踏み込む
             const actor = step.winner === 'a' || (!step.b && step.a) ? event.a.side

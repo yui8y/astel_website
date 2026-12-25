@@ -335,6 +335,18 @@ canvas.battle-bg {
   filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.6));
 }
 .figure-sprite.is-flipped { transform: scaleX(-1); }
+.figure-sprite[hidden] { display: none; }
+
+/* 攻撃モーション：コマを横に並べた1枚の絵を、背景の位置をずらして1コマずつ見せる */
+.figure-motion {
+  height: clamp(130px, 26vh, 240px);
+  background-repeat: no-repeat;
+  background-size: calc(var(--frames, 1) * 100%) 100%;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.6));
+}
+.figure-motion[hidden] { display: none; }
+.figure-motion.is-flipped { transform: scaleX(-1); }
+.figure.is-staggered .figure-motion { filter: grayscale(1) brightness(0.55); }
 .figure.is-staggered .figure-sprite { filter: grayscale(1) brightness(0.55); }
 
 /* 足もとの輪：体力（赤・左）と混乱抵抗（黄・右） */
@@ -632,7 +644,7 @@ canvas.battle-bg {
   .foot-num--hp { right: calc(50% + 6px); }
   .foot-num--stagger { left: calc(50% + 6px); }
   .clash-card { width: 15em; font-size: 8.5px; top: 2%; }
-  .figure-sprite { height: clamp(100px, 18vh, 160px); }
+  .figure-sprite, .figure-motion { height: clamp(100px, 18vh, 160px); }
   .cc-art { height: 5em; }
   .roll { bottom: 100px; }
 
