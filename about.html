@@ -26,50 +26,23 @@
     </nav>
   </header>
 
+  <!-- タブ（左上）：押したものだけ表示する -->
+  <div class="tabs" role="tablist" aria-label="Aboutの項目">
+    <button class="tab" type="button" role="tab" id="tab-characters" aria-controls="characters" aria-selected="true">Characters</button>
+    <button class="tab" type="button" role="tab" id="tab-relation" aria-controls="relation" aria-selected="false" tabindex="-1">Relation</button>
+  </div>
+
   <main class="about">
-    <!-- タブ：押したものだけ表示する（スクロールで飛ばない） -->
-    <div class="tabs" role="tablist" aria-label="Aboutの項目">
-      <button class="tab" type="button" role="tab" id="tab-hero" aria-controls="hero" aria-selected="true">Image</button>
-      <button class="tab" type="button" role="tab" id="tab-gallery" aria-controls="gallery" aria-selected="false" tabindex="-1">Gallery</button>
-      <button class="tab" type="button" role="tab" id="tab-characters" aria-controls="characters" aria-selected="false" tabindex="-1">Characters</button>
-      <button class="tab" type="button" role="tab" id="tab-relation" aria-controls="relation" aria-selected="false" tabindex="-1">Relation</button>
-      <button class="tab" type="button" role="tab" id="tab-songs" aria-controls="songs" aria-selected="false" tabindex="-1">Image Songs</button>
-    </div>
-
-    <!-- ① キャラクターイメージ -->
-    <section class="panel hero" id="hero" role="tabpanel" aria-labelledby="tab-hero"></section>
-
-    <!-- ② ギャラリー -->
-    <section class="panel" id="gallery" role="tabpanel" aria-labelledby="tab-gallery" hidden>
-      <h2 class="block-title"><span class="block-en">Gallery</span>ギャラリー</h2>
-      <div class="gallery" id="gallery-grid"></div>
+    <!-- ① キャラクター：二人の絵（キャラを押すと、その子の詳細へ） -->
+    <section class="panel" id="characters" role="tabpanel" aria-labelledby="tab-characters">
+      <div class="duo-box" id="duo-box"></div>
+      <div class="detail" id="detail" hidden></div>
     </section>
 
-    <!-- ③ キャラクター紹介 -->
-    <section class="panel" id="characters" role="tabpanel" aria-labelledby="tab-characters" hidden>
-      <h2 class="block-title"><span class="block-en">Characters</span>キャラクター紹介</h2>
-      <div class="characters" id="character-list"></div>
-    </section>
-
-    <!-- ④ 関係性 -->
+    <!-- ② 関係性 -->
     <section class="panel" id="relation" role="tabpanel" aria-labelledby="tab-relation" hidden>
-      <h2 class="block-title"><span class="block-en">Relation</span>関係性</h2>
       <div id="relation-body"></div>
     </section>
-
-    <!-- ⑤ イメソン -->
-    <section class="panel" id="songs" role="tabpanel" aria-labelledby="tab-songs" hidden>
-      <h2 class="block-title"><span class="block-en">Image Songs</span>イメソン</h2>
-      <ol class="songs" id="song-list"></ol>
-    </section>
-
-    <footer class="about-footer">
-      <p>本サイトはLimbus Companyの非公式ファンサイトです。ProjectMoon公式とは一切の関係がありません。</p>
-      <p>一部コードは生成AIを利用して作成しています。</p>
-    </footer>
   </main>
-
-  <!-- ギャラリーを大きく見る画面（JSで中身を入れる） -->
-  <dialog class="viewer" id="viewer" aria-label="ギャラリーの写真"></dialog>
 </body>
 </html>

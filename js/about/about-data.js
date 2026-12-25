@@ -1,43 +1,15 @@
 // About ページのデータ（ここを書き換えるだけで、ページの中身が変わる）
 // 画像は images/about/ に置いて、パスを書き換えてね
 
-// ① 最初の大きな画像（キャラクターイメージ）。null のあいだは、二人のエンブレムを並べて表示
-export const hero = {
-  image: null,                                    // 例：'images/about/key-visual.png'
-  title: 'アステル × ウーティス',
-  sub: '星を巡る誰でもない者',
-};
-
-// ② ギャラリー（インスタ投稿風）。新しいものを上に足していく
-export const gallery = [
-  {
-    src: 'images/Outis_ID_Photo_3.png',
-    caption: 'ウーティスのIDカード。',
-    date: '2026-12-02',
-    tags: ['ウーティス'],
-  },
-  {
-    src: 'images/Astel_Icon_1.png',
-    caption: 'アステルの囚人エンブレム。切符と、星形のパンチ穴。',
-    date: '2026-11-28',
-    tags: ['アステル', 'エンブレム'],
-  },
-  {
-    src: 'images/Outis_Icon_1.png',
-    caption: 'ウーティスの腕時計のエンブレム。',
-    date: '2026-11-28',
-    tags: ['ウーティス', 'エンブレム'],
-  },
-];
-
-// ③ キャラクター紹介
+// ① キャラクター（visual は二人とも同じ大きさのキャンバス。重ねると1枚の絵になる）
 export const characters = [
   {
     id: 'astel',
     name: 'アステル',
     en: 'Astel',
     color: '#3c4a6b',
-    image: 'images/Astel_Icon_1.png',            // 立ち絵が届いたら差し替え
+    image: 'images/Astel_Icon_1.png',            // エンブレム（関係性の図で使う）
+    visual: 'images/about/Astel_01.PNG',        // メインビジュアル（二人とも同じ大きさのキャンバスで、重ねると1枚の絵になる）
     catchphrase: '「その地位は、私という現象を名付けるものであって、私ではないのです」',
     facts: [
       ['囚人番号', 'No.0'],
@@ -55,6 +27,7 @@ export const characters = [
     en: 'Outis',
     color: '#31473a',
     image: 'images/Outis_Icon_1.png',
+    visual: 'images/about/Outis_01.PNG',
     catchphrase: '',
     facts: [
       ['囚人番号', 'No.12'],
@@ -66,7 +39,7 @@ export const characters = [
   },
 ];
 
-// ④ 関係性
+// ② 関係性
 export const relation = {
   // 呼び方（矢印の上に出る）
   call: { astelToOutis: 'ウー', outisToAstel: 'お前' },
@@ -79,11 +52,3 @@ export const relation = {
     ['ウーティス', '……何を言ってるんだ、貴様は'],
   ],
 };
-
-// ⑤ イメソン（歌詞は書かずに、曲名・アーティスト・ひとことだけ）
-// url には公式の動画や配信ページのリンクを入れてね（無ければ null）
-export const songs = [
-  { title: '（曲名）', artist: '（アーティスト）', who: 'アステル', comment: '（どんなところが二人らしいか、ひとこと）', url: null },
-  { title: '（曲名）', artist: '（アーティスト）', who: 'ウーティス', comment: '（ひとこと）', url: null },
-  { title: '（曲名）', artist: '（アーティスト）', who: '二人', comment: '（ひとこと）', url: null },
-];

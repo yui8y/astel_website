@@ -1,10 +1,7 @@
-/* ===== About =====
-   デザインの決まり：枠（箱・角丸）で囲まない。区切りは「余白」と「細い直線」だけ。文字はドット絵フォント。 */
 body.about-page {
   --ink: #fffff0;
   --dim: rgba(255, 255, 240, 0.6);
   --line: rgba(255, 255, 240, 0.25);
-  --gold: #c9a24a;
   margin: 0;
   overflow: auto;                            /* style.css の overflow: hidden を解除（このページはスクロールする） */
   color: var(--ink);
@@ -19,57 +16,26 @@ body.about-page {
   --nav-glow: rgba(0, 0, 0, 0.6);
 }
 .about-page button { font-family: inherit; }
-.about-page a { color: inherit; }
+.about [hidden] { display: none !important; }   /* 隠すものは確実に隠す */
 
 .about {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;                        /* フッターをいつも画面の下に */
   max-width: 960px;
   margin: 0 auto;
-  padding: 0 24px 32px;
+  padding: 96px 24px 64px;                   /* 上は、左上のタブ・右上のメニューのぶんあける */
   box-sizing: border-box;
 }
-.about [hidden] { display: none !important; } /* 選ばれていないタブの中身は、確実に隠す */
 
-/* ===== ① キャラクターイメージ ===== */
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;                                   /* タブとフッターの間を、ちょうど埋める */
-  text-align: center;
-}
-.hero-visual {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 48px;
-  width: 100%;
-}
-.hero-image { width: 100%; max-height: 56dvh; object-fit: contain; }
-.hero-emblem { width: min(28vw, 200px); height: auto; }
-.hero-title {
-  margin: 48px 0 0;
-  font-size: 32px;
-  font-weight: 400;
-  letter-spacing: 0.4em;
-}
-.hero-sub { margin: 8px 0 0; font-size: 16px; color: var(--dim); letter-spacing: 0.3em; }
-
-/* タブ：文字だけ。選ばれているタブの下に細い線、全体の下にも細い線 */
+/* ===== タブ（左上）：文字だけ。選ばれているタブの下に細い線 ===== */
 .tabs {
+  position: absolute;                        /* ページの左上（スクロールすると一緒に流れる） */
+  top: 26px;
+  left: 32px;
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0 40px;
-  margin-top: 72px;                          /* 右上のメニューとかぶらないように */
-  border-bottom: 1px solid var(--line);
+  gap: 32px;
 }
 .tab {
   position: relative;
-  padding: 16px 0;
+  padding: 8px 0;
   font-size: 16px;
   letter-spacing: 0.2em;
   color: var(--dim);
@@ -83,129 +49,86 @@ body.about-page {
   position: absolute;
   left: 0;
   right: 0.2em;                              /* 字間ぶん右をあける */
-  bottom: -1px;
+  bottom: 0;
   height: 1px;
   background: var(--ink);
   transform: scaleX(0);
+  transform-origin: left;
   transition: transform 0.3s ease;
 }
-.tab:hover, .tab:focus-visible { color: var(--ink); }
-.tab[aria-selected="true"] { color: var(--ink); }
+.tab:hover, .tab:focus-visible, .tab[aria-selected="true"] { color: var(--ink); }
 .tab[aria-selected="true"]::after { transform: scaleX(1); }
 .tab:focus-visible { outline: none; }
 
-/* ===== 各ブロック ===== */
-.panel { padding: 64px 0 96px; animation: panel-in 0.5s ease; }
-.block-title {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0 0 48px;
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: 0.3em;
-  color: var(--dim);
-}
-.block-en { font-size: 32px; letter-spacing: 0.2em; color: var(--ink); }
-/* 見出しの下に、短い線を1本 */
-.block-title::after {
-  content: '';
-  width: 32px;
-  height: 1px;
-  margin-top: 12px;
-  background: var(--ink);
-}
-
 /* タブを切り替えたら、ふわっと出す */
+.panel, .detail { animation: panel-in 0.5s ease; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-.text { margin: 0 0 16px; font-size: 16px; }
-
-/* ===== ② ギャラリー（インスタ風の正方形タイル） ===== */
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;                                  /* タイルの間は、細いすき間だけ */
-}
-.post {
-  position: relative;
-  aspect-ratio: 1 / 1;
+/* 画面には見えないけれど、キーボードや読み上げでは使えるボタン */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
   padding: 0;
   overflow: hidden;
-  background: rgba(255, 255, 240, 0.04);
-  border: none;
-  cursor: pointer;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
-.post-image { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
-.post-caption {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  padding: 16px;
-  font-size: 12px;
-  line-height: 1.6;
-  text-align: left;
-  color: var(--ink);
-  background: linear-gradient(transparent 40%, rgba(10, 8, 20, 0.85));
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-.post:hover .post-image, .post:focus-visible .post-image { transform: scale(1.04); }
-.post:hover .post-caption, .post:focus-visible .post-caption { opacity: 1; }
-.post:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* 大きく見る画面 */
-.viewer {
-  width: min(1000px, 92vw);
-  max-height: 90dvh;
-  padding: 0;
-  color: var(--ink);
-  background: transparent;
-  border: none;
-  overflow: visible;
+/* ===== ① 二人の絵（2枚を重ねて1枚に） ===== */
+.duo-box {
+  display: flex;
+  align-items: center;                       /* 絵を、画面のまんなかに */
+  min-height: calc(100dvh - 160px);
+  opacity: 0;
+  transition: opacity 0.8s ease;
 }
-.viewer[open] { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); gap: 40px; align-items: center; }
-.viewer::backdrop { background: rgba(10, 8, 20, 0.9); }
-.viewer-figure { margin: 0; }
-.viewer-image { display: block; width: 100%; max-height: 80dvh; object-fit: contain; }
-.viewer-side { display: flex; flex-direction: column; gap: 16px; font-family: 'DotGothic16', monospace; }
-.viewer-caption { margin: 0; font-size: 16px; line-height: 2; }
-.viewer-tags { margin: 0; font-size: 12px; color: #9fc3ff; }
-.viewer-date {
-  margin: 0;
-  padding-bottom: 16px;
-  font-size: 12px;
-  color: var(--dim);
-  border-bottom: 1px solid var(--line);
+.duo-box.is-ready { opacity: 1; }
+.duo {
+  position: relative;
+  width: min(100%, 720px, calc((100dvh - 160px) * var(--r, 1)));   /* 画面の高さに収まる大きさ */
+  margin: 0 auto;
+  overflow: hidden;
+  touch-action: manipulation;
 }
-.viewer-like, .viewer-button {
+.crop-img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.duo .crop-img { transition: opacity 0.3s ease, filter 0.3s ease; }
+/* キャラにカーソルを乗せると、もう一人がうすくなる（光らせない） */
+.duo.is-picking .crop-img:not(.is-hover) { opacity: 0.3; filter: grayscale(0.6); }
+
+/* ===== キャラクターの詳細 ===== */
+.detail-back {
   padding: 4px 0;
-  font-size: 16px;
-  letter-spacing: 0.12em;
-  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--dim);
   background: none;
   border: none;
   cursor: pointer;
-  text-align: left;
 }
-.viewer-like[aria-pressed="true"] { color: #ff8ab0; }
-.viewer-controls { display: flex; gap: 24px; flex-wrap: wrap; }
-.viewer-button { color: var(--dim); }
-.viewer-button:hover, .viewer-like:hover { color: var(--ink); }
-.viewer button:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
-
-/* ===== ③ キャラクター紹介 ===== */
-.characters { display: flex; flex-direction: column; gap: 96px; }
-.chara {
+.detail-back:hover, .detail-back:focus-visible { color: var(--ink); }
+.detail-back:focus-visible { outline: none; text-decoration: underline 1px; text-underline-offset: 6px; }   /* 枠ではなく細い下線 */
+.detail-layout {
   display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 48px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 64px;
   align-items: start;
+  margin-top: 32px;
 }
-.chara:nth-child(even) { grid-template-columns: 1fr 240px; }
-.chara:nth-child(even) .chara-image { order: 2; }
-.chara-image { width: 100%; height: auto; }
+.detail-visual {
+  position: sticky;                          /* 文章を読み進めても、絵はその場に */
+  top: 32px;
+  overflow: hidden;
+}
+
 .chara-name {
   display: flex;
   align-items: baseline;
@@ -214,6 +137,13 @@ body.about-page {
   font-size: 32px;
   font-weight: 400;
   letter-spacing: 0.3em;
+}
+.chara-name::before {                       /* 名前の左に、イメージカラーの短い線 */
+  content: '';
+  align-self: center;
+  width: 16px;
+  height: 2px;
+  background: var(--accent);
 }
 .chara-en { font-size: 16px; color: var(--dim); letter-spacing: 0.2em; }
 .chara-catch { margin: 0 0 24px; font-size: 12px; color: var(--dim); }
@@ -230,16 +160,19 @@ body.about-page {
 }
 .fact dt { color: var(--dim); }
 .fact dd { margin: 0; }
-/* 名前の左に、イメージカラーの短い線 */
-.chara-name::before {
-  content: '';
-  align-self: center;
-  width: 16px;
-  height: 2px;
-  background: var(--accent);
-}
 
-/* ===== ④ 関係性 ===== */
+.text { margin: 0 0 16px; font-size: 16px; }
+
+/* ===== 1行ずつ出す ===== */
+.split .line { display: block; }            /* 段落を、見た目の1行ずつに分けたもの */
+.line {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.line.is-shown { opacity: 1; transform: none; }
+
+/* ===== ② 関係性 ===== */
 .rel-chart {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -301,70 +234,24 @@ body.about-page {
 .rel-line { margin: 0 0 24px; font-size: 16px; }
 .rel-who { display: block; font-size: 12px; font-style: normal; color: var(--dim); }
 
-/* ===== ⑤ イメソン ===== */
-.songs { margin: 0; padding: 0; list-style: none; counter-reset: song; border-top: 1px solid var(--line); }
-.song {
-  position: relative;
-  padding: 24px 0 24px 64px;
-  border-bottom: 1px solid var(--line);
-  counter-increment: song;
-}
-.song::before {                                  /* 01、02… の番号 */
-  content: counter(song, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 24px;
-  font-size: 16px;
-  color: var(--dim);
-}
-.song-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
-.song-title { font-size: 16px; }
-.song-artist { font-size: 12px; color: var(--dim); }
-.song-who { font-size: 12px; color: var(--gold); }
-.song-comment { margin: 8px 0 0; font-size: 12px; color: var(--dim); }
-.song-link {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 12px;
-  text-decoration: none;
-  border-bottom: 1px solid var(--line);
-}
-.song-link:hover { border-color: var(--ink); }
-
-.about-footer {
-  margin-top: auto;
-  padding-top: 24px;
-  font-size: 12px;
-  color: var(--dim);
-  border-top: 1px solid var(--line);
-}
-.about-footer p { margin: 0; line-height: 1.8; }
-
 /* ===== スマホ ===== */
 @media (max-width: 720px) {
-  .about { padding: 0 16px 24px; }
-  .hero-visual { gap: 24px; }
-  .hero-title { font-size: 16px; letter-spacing: 0.3em; margin-top: 32px; }
-  .tabs { gap: 0 20px; margin-top: 64px; }   /* 入りきらなければ2段に折り返す */
-  .tab { padding: 12px 0; font-size: 12px; letter-spacing: 0.1em; }
-  .panel { padding: 40px 0 64px; }
-  .block-en { font-size: 16px; }
-  .gallery { gap: 2px; }
-  .post-caption { display: none; }               /* スマホは、タップで大きく見る */
-  .chara, .chara:nth-child(even) { grid-template-columns: 1fr; gap: 24px; }
-  .chara:nth-child(even) .chara-image { order: 0; }
-  .chara-image { width: 50%; margin: 0 auto; }
+  .about { padding: 88px 16px 48px; }
+  .tabs { top: 28px; left: 16px; gap: 24px; }
+  .tab { font-size: 12px; letter-spacing: 0.15em; }
+  .duo-box { min-height: calc(100dvh - 140px); }
+  .duo { width: min(100%, calc((100dvh - 140px) * var(--r, 1))); }
+  .detail-layout { grid-template-columns: 1fr; gap: 32px; margin-top: 16px; }
+  .detail-visual { position: relative; width: 64%; margin: 0 auto; }
   .chara-name { font-size: 16px; }
   .fact { grid-template-columns: 8.5em 1fr; font-size: 12px; }
   .rel-icon { width: 64px; height: 64px; }
   .rel-name, .rel-arrow { font-size: 12px; }
   .rel-views { grid-template-columns: 1fr; gap: 48px; margin-top: 56px; }
-  .viewer[open] { grid-template-columns: 1fr; gap: 16px; overflow: auto; }
-  .song { padding-left: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel { animation: none; }
-  .tab::after { transition: none; }
-  .post-image, .post-caption { transition: none; }
+  .panel, .detail { animation: none; }
+  .line { opacity: 1; transform: none; transition: none; }
+  .tab::after, .duo-box, .duo .crop-img { transition: none; }
 }
